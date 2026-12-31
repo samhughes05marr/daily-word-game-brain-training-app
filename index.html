@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en" data-skin="paper">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Lexathlon · the daily word-athlon</title>
+    <meta name="claude:search" content="Lexathlon is a daily word-game brain trainer with six short events each day: spot the fake word, unpick two woven words, sort cards as the rule flips, recall a flashed list, whittle a word letter by letter, plus a rotating wildcard. Difficulty rises from gentle Monday to brutal Sunday, with medals, streaks, skill charts, practice and an archive. Mobile-first puzzle app with a calm editorial look and dark themes; feedback compares every score with your own history, and progress is saved privately to your Claude account." />
+    <link rel="artifact-thumbnail" href="thumb.png" />
+    <meta name="description" content="Six quick word events a day. Brain training that's actually fun. Works offline." />
+    <meta name="theme-color" content="#f3f4f1" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-180.png" />
+    <script>
+      // apply the saved theme before first paint (no flash)
+      try {
+        var s = JSON.parse(localStorage.getItem('lexathlon:v1') || '{}').settings || {};
+        var t = s.theme && s.theme !== 'auto' ? s.theme : matchMedia('(prefers-color-scheme: dark)').matches ? 'ink' : 'paper';
+        document.documentElement.dataset.skin = t;
+        if (s.textSize) document.documentElement.dataset.text = s.textSize;
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="app">
+      <div class="splash" role="status" aria-live="polite">
+        <div class="splash-mark" aria-hidden="true">L</div>
+        <p class="splash-text">Lacing up…</p>
+      </div>
+    </div>
+    <noscript>Lexathlon needs JavaScript. It runs entirely on your device: no accounts, no tracking.</noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

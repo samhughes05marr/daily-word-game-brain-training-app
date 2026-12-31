@@ -1,0 +1,241 @@
+/*
+ * Design tokens. Every theme defines the same roles; components only use roles.
+ *
+ * The look: quiet, editorial, precise. The chrome is near-monochrome, so colour can mean
+ * something: each event owns a hue, and the day card is one strong colour field whose depth
+ * follows the week's difficulty. Signals are colour-blind safe (blue vs orange, never red vs
+ * green) and always travel with an icon or text.
+ */
+:root {
+  --font-display: 'Fraunces Variable', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+  --font-ui: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --radius-s: 10px;
+  --radius: 14px;
+  --radius-l: 20px;
+  --space: 16px;
+  --tabbar-h: 62px;
+  --max-w: 560px;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --t-fast: 140ms;
+  --t-med: 260ms;
+  --gold: #c39a2c;
+  --silver: #97a2ab;
+  --bronze: #b5774a;
+  font-size: 16px;
+}
+
+html[data-text='l'] { font-size: 18px; }
+html[data-text='xl'] { font-size: 20px; }
+
+/* ---------------------------------------------------------------- light themes */
+:root,
+[data-skin='paper'] {
+  color-scheme: light;
+  --bg: #f3f4f1;
+  --bg-2: #e9ebe6;
+  --surface: #ffffff;
+  --surface-2: #f7f8f5;
+  --ink: #16181b;
+  --ink-2: #41454b;
+  --muted: #646a71;
+  --line: #e2e4df;
+  --line-strong: #cbcec7;
+  --hair: rgb(22 24 27 / 7%);
+  --accent: #1f5d4c;
+  --accent-ink: #ffffff;
+  --accent-soft: #dfece6;
+  --good: #0b6585;
+  --good-soft: #dceef5;
+  --bad: #a9470c;
+  --bad-soft: #f9e7da;
+  --warn: #85660a;
+  --shadow: 0 1px 2px rgb(20 28 24 / 4%), 0 6px 20px -10px rgb(20 28 24 / 14%);
+  --shadow-l: 0 2px 6px rgb(20 28 24 / 6%), 0 24px 48px -16px rgb(20 28 24 / 22%);
+  --ev-s: 55%;
+  --ev-l: 40%;
+  --ev-soft-s: 45%;
+  --ev-soft-l: 94%;
+  /* event colours are OKLCH at one lightness, so every event clears 5:1 against the surface */
+  --ev-L: 0.5;
+  --ev-C: 0.115;
+  --ev-soft-L: 0.955;
+  --ev-soft-C: 0.025;
+  --tile: #ffffff;
+  --tile-edge: #d8dbd4;
+  --chart-context: #b4b8b0;
+  /* the day card's colour field (see .hero) */
+  --field-h: 168;
+}
+
+[data-skin='grass'] {
+  --bg: #eef2ea;
+  --bg-2: #e2e9dc;
+  --surface: #fcfdfb;
+  --surface-2: #f3f7f0;
+  --ink: #14211a;
+  --ink-2: #39493f;
+  --muted: #5a6a60;
+  --line: #d6e0cf;
+  --line-strong: #bccbb2;
+  --accent: #245f3b;
+  --accent-soft: #d9ebdc;
+  --tile: #ffffff;
+  --tile-edge: #c6d5bb;
+  --chart-context: #a6b79c;
+  --field-h: 145;
+}
+
+[data-skin='sunrise'] {
+  --bg: #f8efea;
+  --bg-2: #f1e2da;
+  --surface: #fffbf8;
+  --surface-2: #fbf3ee;
+  --ink: #2a1820;
+  --ink-2: #553844;
+  --muted: #7a5d67;
+  --line: #eedad0;
+  --line-strong: #e0bfb0;
+  --accent: #8a2d5a;
+  --accent-soft: #f5dde7;
+  --tile: #fffdfb;
+  --tile-edge: #e8c9bb;
+  --chart-context: #d2ab9b;
+  --field-h: 355;
+}
+
+[data-skin='graphite'] {
+  --bg: #f2f2f0;
+  --bg-2: #e7e7e4;
+  --surface: #ffffff;
+  --surface-2: #f7f7f5;
+  --ink: #18181a;
+  --ink-2: #3d3d42;
+  --muted: #66666d;
+  --line: #deded9;
+  --line-strong: #c6c6c1;
+  --accent: #18181a;
+  --accent-soft: #e6e6e3;
+  --ev-s: 14%;
+  --ev-l: 34%;
+  --ev-soft-s: 10%;
+  --ev-soft-l: 93%;
+  --ev-L: 0.46;
+  --ev-C: 0.035;
+  --ev-soft-L: 0.945;
+  --ev-soft-C: 0.01;
+  --tile: #ffffff;
+  --tile-edge: #d0d0cb;
+  --chart-context: #b5b5b0;
+  --field-h: 250;
+  --field-c: 0.006;
+}
+
+/* ---------------------------------------------------------------- dark themes */
+[data-skin='ink'],
+[data-skin='midnight'],
+[data-skin='neon'] {
+  color-scheme: dark;
+  --bg: #101214;
+  --bg-2: #171a1d;
+  --surface: #1a1d21;
+  --surface-2: #212529;
+  --ink: #eceeec;
+  --ink-2: #c3c7c9;
+  --muted: #8f959a;
+  --line: #272b30;
+  --line-strong: #363b41;
+  --hair: rgb(255 255 255 / 7%);
+  --accent: #86cdb4;
+  --accent-ink: #0b1d17;
+  --accent-soft: #1b3129;
+  --good: #67c1e0;
+  --good-soft: #14303a;
+  --bad: #f0995c;
+  --bad-soft: #3a2416;
+  --warn: #e6c068;
+  --shadow: 0 1px 1px rgb(0 0 0 / 30%), 0 8px 24px -12px rgb(0 0 0 / 55%);
+  --shadow-l: 0 4px 10px rgb(0 0 0 / 35%), 0 24px 56px -12px rgb(0 0 0 / 60%);
+  --ev-s: 60%;
+  --ev-l: 72%;
+  --ev-soft-s: 25%;
+  --ev-soft-l: 20%;
+  --ev-L: 0.8;
+  --ev-C: 0.11;
+  --ev-soft-L: 0.29;
+  --ev-soft-C: 0.04;
+  --tile: #22262b;
+  --tile-edge: #363b42;
+  --chart-context: #565c63;
+  --field-h: 168;
+}
+
+[data-skin='midnight'] {
+  --bg: #0d1324;
+  --bg-2: #121a30;
+  --surface: #161f38;
+  --surface-2: #1c2643;
+  --ink: #edf0fa;
+  --ink-2: #c6cce3;
+  --muted: #8f98ba;
+  --line: #222c4a;
+  --line-strong: #313d63;
+  --accent: #9fc2ff;
+  --accent-ink: #0b1630;
+  --accent-soft: #1f2d52;
+  --tile: #1c2646;
+  --tile-edge: #313d63;
+  --chart-context: #4a5687;
+  --field-h: 262;
+}
+
+[data-skin='neon'] {
+  --bg: #0a0a11;
+  --bg-2: #10101a;
+  --surface: #14141f;
+  --surface-2: #1b1b2a;
+  --ink: #f3f1ff;
+  --ink-2: #cfcaf5;
+  --muted: #918cbd;
+  --line: #24233c;
+  --line-strong: #36345a;
+  --accent: #3cf2b4;
+  --accent-ink: #00170f;
+  --accent-soft: #0e3328;
+  --ev-s: 100%;
+  --ev-l: 66%;
+  --ev-L: 0.82;
+  --ev-C: 0.17;
+  --tile: #1a1a2d;
+  --tile-edge: #3a3863;
+  --chart-context: #4b4870;
+  --field-h: 300;
+}
+
+/* ---------------------------------------------------------------- high-contrast signal palette */
+[data-palette='contrast'] {
+  --good: #0050b3;
+  --bad: #a83a00;
+  --line: var(--line-strong);
+  --hair: var(--line-strong);
+  --muted: var(--ink-2);
+  --ev-L: 0.42;
+}
+[data-palette='contrast'][data-dark='1'] {
+  --good: #7fd6ff;
+  --bad: #ffb27a;
+  --ev-L: 0.86;
+}
+
+/* event identity colour: set --hue on any element */
+[style*='--hue'] {
+  --ev: hsl(var(--hue) var(--ev-s) var(--ev-l));
+  --ev-soft: hsl(var(--hue) var(--ev-soft-s) var(--ev-soft-l));
+}
+/* --hue is an OKLCH hue angle; the hsl() above is only a fallback for older browsers */
+@supports (color: oklch(0.5 0.1 100)) {
+  [style*='--hue'] {
+    --ev: oklch(var(--ev-L) var(--ev-C) var(--hue));
+    --ev-soft: oklch(var(--ev-soft-L) var(--ev-soft-C) var(--hue));
+  }
+}
