@@ -2,13 +2,16 @@
 //
 // Starts a Vite dev server, opens the app in Chromium (Playwright), then:
 //   1. onboarding, today's card
-//   2. plays all six of today's events through the real UI with the right answers
+//   2. plays every one of today's events through the real UI with the right answers
 //      (read from a dev-only hook), screenshotting rules, mid-game and result screens
 //   3. the day summary, practice for the other wildcards, archive, progress, locker, settings
 //   4. a dark-theme pass
 // Fails (exit 1) on any console error, page error or a non-gold perfect run.
 //
-// Usage: node scripts/screenshots.mjs [--out screenshots] [--dsf 2] [--only today,summary]
+// The browser clock is set to --date (default 2027-01-04, a Monday on the 2027 card with a
+// numbers event) and then runs in real time.
+//
+// Usage: node scripts/screenshots.mjs [--out screenshots] [--dsf 2] [--date 2027-01-04]
 import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
@@ -33,6 +36,8 @@ const url = server.resolvedUrls.local[0];
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: dsf, colorScheme: 'light' });
 const page = await ctx.newPage();
+await page.clock.install({ time: new Date(`${arg('date', '2027-01-04')}T09:30:00`) });
+await page.clock.resume();
 const errors = [];
 page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
 page.on('pageerror', (e) => errors.push(String(e)));
@@ -52,8 +57,11 @@ const cut = (w, i) => w.slice(0, i) + w.slice(i + 1);
 // ------------------------------------------------------------------ solvers that drive the UI
 const play = {
   async bluff(p, snap) {
+    const SEL = { classic: '.bluff-card', lone: '.bluff-card', meaning: '.bluff-option', verdict: '.bluff-vbtn' };
     for (let r = 0; r < p.rounds.length; r++) {
-      await page.locator('.bluff-card').nth(p.rounds[r].fakeIndex).click();
+      const round = p.rounds[r];
+      const fmt = round.format ?? p.format ?? 'classic';
+      await page.locator(SEL[fmt]).nth(round.answer ?? round.fakeIndex).click();
       if (r === 0 && snap) await snap('bluff-reveal');
       await click('.after .btn-primary');
     }
@@ -61,10 +69,16 @@ const play = {
   async tangle(p, snap) {
     for (let k = 0; k < p.items.length; k++) {
       const it = p.items[k];
-      const idx = it.mask.flatMap((m, i) => (m ? [i] : []));
-      for (let j = 0; j < idx.length; j++) {
-        await page.locator('.tangle-board .ltile').nth(idx[j]).click();
-        if (k === 0 && j === 2 && snap) await snap('tangle-pulling');
+      const owner = it.owner ?? it.mask.map((m) => (m ? 0 : 1));
+      const words = it.c ? 2 : 1; // pull all but the last word; the leftover letters are the last
+      for (let w = 0; w < words; w++) {
+        const idx = owner.flatMap((o, i) => (o === w ? [i] : []));
+        for (let j = 0; j < idx.length; j++) {
+          await page.locator('.tangle-board .ltile').nth(idx[j]).click();
+          if (k === 0 && j === 2 && snap) await snap('tangle-pulling');
+        }
+        if (p.pull === 'submit') await page.getByRole('button', { name: /Pull/ }).click();
+        if (it.c && w === 0 && snap) await snap('tangle-triple');
       }
       if (k === 0 && snap) await snap('tangle-solved');
       await click('.after .btn-primary');
@@ -119,6 +133,34 @@ const play = {
       await click('.after .btn-primary');
     }
   },
+  async tally(p, snap) {
+    for (let k = 0; k < p.rounds.length; k++) {
+      await click('.tally-stage .btn-primary');
+      if (k === 0 && snap) await snap('tally-flash', { wait: 900 });
+      await page.waitForSelector('.numpad:not(.is-disabled)', { timeout: 60000 });
+      await page.keyboard.type(String(p.rounds[k].answer));
+      if (k === 0 && snap) await snap('tally-answer', { wait: 100 });
+      await page.keyboard.press('Enter');
+      if (k === 0 && snap) await snap('tally-revealed');
+      await click('.after .btn-primary');
+    }
+  },
+  async ledger(p, snap) {
+    for (let k = 0; k < p.rounds.length; k++) {
+      await page.keyboard.type(String(p.rounds[k].answer));
+      await page.keyboard.press('Enter');
+      if (k === 0 && snap) await snap('ledger-solved');
+      await click('.after .btn-primary');
+    }
+  },
+  async sequel(p, snap) {
+    for (let k = 0; k < p.rounds.length; k++) {
+      await page.keyboard.type(String(p.rounds[k].answer));
+      await page.keyboard.press('Enter');
+      if (k === 0 && snap) await snap('sequel-solved');
+      await click('.after .btn-primary');
+    }
+  },
   async stowaways(p, snap) {
     for (let k = 0; k < p.items.length; k++) {
       const it = p.items[k];
@@ -169,8 +211,8 @@ try {
   await shot('summary', { wait: 1800 });
   await shot('summary-full', { full: true, wait: 200 });
 
-  // the other wildcards, via practice
-  const wild = ['doublets', 'bridge', 'stowaways'].filter((w) => !ids.includes(w));
+  // the other wildcards and numbers events, via practice
+  const wild = ['doublets', 'bridge', 'stowaways', 'tally', 'ledger', 'sequel'].filter((w) => !ids.includes(w));
   for (const id of wild) {
     await page.goto(`${url}#/practice/${id}`);
     await page.waitForSelector('.rules');
@@ -208,8 +250,13 @@ try {
   await shot('today-dark');
   await page.goto(`${url}#/practice/bluff`);
   await page.waitForSelector('.game');
-  await page.locator('.bluff-card').first().click();
+  await page.locator('.bluff-card, .bluff-option, .bluff-vbtn').first().click();
   await shot('bluff-dark');
+  await page.goto(`${url}#/practice/tally`);
+  await page.waitForSelector('.rules, .game');
+  if (await page.locator('.rules').count()) await click('.rules .btn-primary');
+  await click('.tally-stage .btn-primary');
+  await shot('tally-dark', { wait: 900 });
 } catch (e) {
   errors.push(String(e?.stack ?? e));
   await page.screenshot({ path: join(outDir, 'zz-failure.png') });

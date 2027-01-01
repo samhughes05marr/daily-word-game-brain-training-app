@@ -14,9 +14,9 @@ export default defineConfig({
       manifest: {
         name: 'Lexathlon — the daily word-athlon',
         short_name: 'Lexathlon',
-        description: 'Six quick word events every morning. Brain training that is actually fun.',
-        theme_color: '#16181b',
-        background_color: '#f3f4f1',
+        description: 'Seven quick word and number events every morning. Brain training that is actually fun.',
+        theme_color: '#f4f5fb',
+        background_color: '#f4f5fb',
         display: 'standalone',
         orientation: 'portrait',
         start_url: './',

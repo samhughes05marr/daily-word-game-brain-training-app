@@ -13,9 +13,16 @@ import { generateWhittle, scoreWhittle, verifyWhittle, type WhittlePuzzle, type 
 import { Rng } from './rng';
 import { CORE_EVENTS, type EventId, type EventScore, type Mode, type Verdict } from './types';
 
-import { SEED_VERSION, wildcardInfo } from './schedule';
+import { SEED_VERSION, numbersInfo, wildcardInfo } from './schedule';
+import { editionOf, type Edition } from './edition';
+import { generateBluff as generateBluffV1 } from './puzzles/v1/bluff';
+import { generateSwitcheroo as generateSwitcherooV1 } from './puzzles/v1/switcheroo';
+import { generateTangle as generateTangleV1 } from './puzzles/v1/tangle';
+import { generateTally, scoreTally, verifyTally, type TallyPuzzle, type TallyResult } from './puzzles/tally';
+import { generateLedger, scoreLedger, verifyLedger, type LedgerPuzzle, type LedgerResult } from './puzzles/ledger';
+import { generateSequel, scoreSequel, verifySequel, type SequelPuzzle, type SequelResult } from './puzzles/sequel';
 
-export { SEED_VERSION, wildcardInfo };
+export { SEED_VERSION, wildcardInfo, numbersInfo };
 
 export type Puzzle =
   | BluffPuzzle
@@ -25,7 +32,10 @@ export type Puzzle =
   | WhittlePuzzle
   | DoubletsPuzzle
   | BridgePuzzle
-  | StowawaysPuzzle;
+  | StowawaysPuzzle
+  | TallyPuzzle
+  | LedgerPuzzle
+  | SequelPuzzle;
 
 export type PuzzleResult =
   | BluffResult
@@ -35,7 +45,10 @@ export type PuzzleResult =
   | WhittleResult
   | DoubletsResult
   | BridgeResult
-  | StowawaysResult;
+  | StowawaysResult
+  | TallyResult
+  | LedgerResult
+  | SequelResult;
 
 export interface DayEvent {
   id: EventId;
@@ -48,6 +61,8 @@ export interface DaySet {
   difficulty: number;
   label: DifficultyLabel;
   wildcard: EventId;
+  /** the numbers event (edition 2 days only) */
+  numbers?: EventId;
   events: DayEvent[];
 }
 
@@ -56,14 +71,14 @@ export interface Data {
   bluff: BluffData;
 }
 
-export function generate(id: EventId, rng: Rng, d: number, ctx: GenContext): Puzzle {
+export function generate(id: EventId, rng: Rng, d: number, ctx: GenContext, edition: Edition = 2): Puzzle {
   switch (id) {
     case 'bluff':
-      return generateBluff(rng, d, ctx);
+      return edition === 1 ? generateBluffV1(rng, d, ctx) : generateBluff(rng, d, ctx);
     case 'tangle':
-      return generateTangle(rng, d, ctx);
+      return edition === 1 ? generateTangleV1(rng, d, ctx) : generateTangle(rng, d, ctx);
     case 'switcheroo':
-      return generateSwitcheroo(rng, d, ctx);
+      return edition === 1 ? generateSwitcherooV1(rng, d, ctx) : generateSwitcheroo(rng, d, ctx);
     case 'flashback':
       return generateFlashback(rng, d, ctx);
     case 'whittle':
@@ -74,6 +89,12 @@ export function generate(id: EventId, rng: Rng, d: number, ctx: GenContext): Puz
       return generateBridge(rng, d, ctx);
     case 'stowaways':
       return generateStowaways(rng, d, ctx);
+    case 'tally':
+      return generateTally(rng, d, ctx);
+    case 'ledger':
+      return generateLedger(rng, d, ctx);
+    case 'sequel':
+      return generateSequel(rng, d, ctx);
   }
 }
 
@@ -84,7 +105,7 @@ export function verify(p: Puzzle, ctx: GenContext): Verdict {
     case 'tangle':
       return verifyTangle(p, ctx.lex);
     case 'switcheroo':
-      return verifySwitcheroo(p);
+      return verifySwitcheroo(p, ctx.lex);
     case 'flashback':
       return verifyFlashback(p, ctx.lex);
     case 'whittle':
@@ -95,6 +116,12 @@ export function verify(p: Puzzle, ctx: GenContext): Verdict {
       return verifyBridge(p, ctx.lex);
     case 'stowaways':
       return verifyStowaways(p, ctx.lex);
+    case 'tally':
+      return verifyTally(p);
+    case 'ledger':
+      return verifyLedger(p, ctx.lex);
+    case 'sequel':
+      return verifySequel(p);
   }
 }
 
@@ -116,6 +143,12 @@ export function score(p: Puzzle, r: PuzzleResult, mode: Mode, lex?: Lexicon): Ev
       return scoreBridge(p, r as BridgeResult, mode);
     case 'stowaways':
       return scoreStowaways(p, r as StowawaysResult, mode);
+    case 'tally':
+      return scoreTally(p, r as TallyResult, mode);
+    case 'ledger':
+      return scoreLedger(p, r as LedgerResult, mode);
+    case 'sequel':
+      return scoreSequel(p, r as SequelResult, mode);
   }
 }
 
@@ -133,14 +166,16 @@ export function buildDay(iso: string, data: Data): DaySet {
   const d = difficultyFor(iso);
   const idx = dayIndex(iso);
   const ctx: GenContext = { ...data, dayIndex: idx, practice: false };
+  const edition = editionOf(iso);
   const { id: wildcard, ordinal } = wildcardInfo(iso);
-  const ids: EventId[] = [...CORE_EVENTS, wildcard];
+  const num = edition === 2 ? numbersInfo(iso) : null;
+  const ids: EventId[] = num ? [...CORE_EVENTS, num.id, wildcard] : [...CORE_EVENTS, wildcard];
   const root = new Rng(`${SEED_VERSION}|${iso}`);
   const events = ids.map((id) => ({
     id,
-    puzzle: generate(id, root.fork(id), d, id === wildcard ? { ...ctx, ordinal } : ctx),
+    puzzle: generate(id, root.fork(id), d, id === wildcard ? { ...ctx, ordinal } : num && id === num.id ? { ...ctx, ordinal: num.ordinal } : ctx, edition),
   }));
-  return { date: iso, number: puzzleNumber(iso), difficulty: d, label: labelFor(d), wildcard, events };
+  return { date: iso, number: puzzleNumber(iso), difficulty: d, label: labelFor(d), wildcard, numbers: num?.id, events };
 }
 
 /** A single practice puzzle at an arbitrary difficulty. */

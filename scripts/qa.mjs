@@ -4,7 +4,10 @@
 // give-ups, undos, keyboard-only stretches. Then plays an archive day in Zen mode. Checks the
 // scores stay sane (not perfect, not zero), nothing errors, and runs axe-core on every screen.
 //
-// Usage: node scripts/qa.mjs
+// The browser clock starts at --date (default 2027-01-06, a Wednesday on the 2027 card) and
+// runs in real time, so the archive Monday below is a 2026 (edition 1) day: both editions play.
+//
+// Usage: node scripts/qa.mjs [--date 2027-01-06]
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -54,49 +57,114 @@ const pts = async (page) => Number((await page.locator('.scorecard .sr-only').te
 // Imperfect strategies per event
 const messy = {
   async bluff(page, p) {
+    const SEL = { classic: '.bluff-card', lone: '.bluff-card', meaning: '.bluff-option', verdict: '.bluff-vbtn' };
     for (let r = 0; r < p.rounds.length; r++) {
       const round = p.rounds[r];
+      const fmt = round.format ?? p.format ?? 'classic';
+      const n = fmt === 'verdict' ? 2 : 3;
+      const ans = round.answer ?? round.fakeIndex;
       if (r === 2 && (await page.locator('.timerbar').count())) {
         // let the clock run out (no clock in zen mode)
-        await page.waitForSelector('.bluff-card.is-fake', { timeout: 20000 });
-      } else if (r === 3) {
+        await page.waitForSelector('.after .btn-primary', { timeout: 20000 });
+      } else if (r === 3 && fmt !== 'verdict') {
         await page.keyboard.press('h'); // strike one, then answer by keyboard
-        await page.keyboard.press(String(round.fakeIndex + 1));
+        await page.keyboard.press(String(ans + 1));
       } else if (r % 4 === 1) {
-        await page.locator('.bluff-card').nth((round.fakeIndex + 1) % 3).click(); // wrong
-        if (r === 1) await mid(page, 'bluff-wrong');
+        await page.locator(SEL[fmt]).nth((ans + 1) % n).click(); // wrong
+        if (r === 1) await mid(page, `bluff-wrong-${fmt}`);
+      } else if (fmt === 'verdict') {
+        await page.keyboard.press(ans === 0 ? 'ArrowLeft' : 'ArrowRight');
       } else {
-        await page.keyboard.press(String(round.fakeIndex + 1));
+        await page.keyboard.press(String(ans + 1));
       }
+      await page.waitForSelector('.after .btn-primary');
       await page.keyboard.press('Enter');
     }
   },
   async tangle(page, p) {
+    const tile = (i) => page.locator('.tangle-board .ltile').nth(i);
+    const solvedNow = async () => (await page.locator('.tangle-board.is-solved').count()) > 0;
     for (let k = 0; k < p.items.length; k++) {
       const it = p.items[k];
+      const submit = p.pull === 'submit';
+      const owner = it.owner ?? it.mask.map((m) => (m ? 0 : 1));
+      const parts = it.c ? 2 : 1;
+      const pullWord = async (w) => {
+        for (const i of owner.flatMap((o, j) => (o === w ? [j] : []))) {
+          if (await solvedNow()) return;
+          const t = tile(i);
+          if ((await t.getAttribute('aria-pressed')) !== 'true' && !(await t.isDisabled())) await t.click();
+        }
+        if (submit && !(await solvedNow())) await page.keyboard.press('Enter');
+      };
       if (k === 0) {
-        // a wrong pull of full length first, then type the right word on the keyboard
-        const longer = it.a.length >= it.b.length ? it.a : it.b;
-        for (let i = 0; i < longer.length; i++) await page.locator('.tangle-board .ltile').nth(i).click();
+        // a too-short pull first (always a miss), then the right threads
+        await tile(0).click();
+        await tile(1).click();
+        if (submit) await page.keyboard.press('Enter');
         await mid(page, 'tangle-miss');
         await page.keyboard.press('Escape');
-        for (const ch of it.a) await page.keyboard.press(ch);
-        // typed letters may pick the wrong duplicate: fall back to clicking the mask if unsolved
-        if (!(await page.locator('.tangle-board.is-solved').count())) {
-          await page.keyboard.press('Escape');
-          const idx = it.mask.flatMap((m, i) => (m ? [i] : []));
-          for (const i of idx) await page.locator('.tangle-board .ltile').nth(i).click();
-        }
+        for (let w = 0; w < parts; w++) await pullWord(w);
       } else if (k === 1) {
         await page.keyboard.press('?');
         await page.keyboard.press('?');
-        const idx = it.mask.flatMap((m, i) => (m ? [i] : [])).slice(2);
-        for (const i of idx) await page.locator('.tangle-board .ltile').nth(i).click();
-      } else {
-        await page.getByRole('button', { name: 'Give up' }).click();
+        for (let w = 0; w < parts; w++) await pullWord(w);
       }
+      if (!(await solvedNow())) await page.getByRole('button', { name: 'Give up' }).click();
       await page.waitForSelector('.tangle-board.is-solved');
       await page.keyboard.press('Enter');
+    }
+  },
+  async tally(page, p) {
+    for (let k = 0; k < p.rounds.length; k++) {
+      const ans = p.rounds[k].answer;
+      await page.locator('.tally-stage .btn-primary').click();
+      if (k === 0) await mid(page, 'tally-flash');
+      // auto-paced, or stepped by hand in zen mode
+      for (;;) {
+        if (await page.locator('.numpad:not(.is-disabled)').count()) break;
+        const step = page.locator('.after .btn-primary');
+        if (await step.count()) await step.click().catch(() => {});
+        await page.waitForTimeout(150);
+      }
+      if (k === 1) {
+        await page.keyboard.press('r'); // watch it again (costs points)
+        for (;;) {
+          if (await page.locator('.numpad:not(.is-disabled)').count()) break;
+          await page.waitForTimeout(150);
+        }
+      }
+      await page.keyboard.type(String(k === 2 ? ans + 1 : ans));
+      await page.keyboard.press('Enter');
+      if (k === 2) await mid(page, 'tally-wrong');
+      await page.locator('.after .btn-primary').click();
+    }
+  },
+  async ledger(page, p) {
+    for (let k = 0; k < p.rounds.length; k++) {
+      const ans = p.rounds[k].answer;
+      if (k === 0) {
+        await page.keyboard.type(String(ans + 3)); // first try wrong
+        await page.keyboard.press('Enter');
+        await mid(page, 'ledger-wrong');
+        for (let i = 0; i < 4; i++) await page.keyboard.press('Backspace');
+      }
+      if (k === 1) await page.getByRole('button', { name: /Reveal a letter/ }).click();
+      await page.keyboard.type(String(ans));
+      await page.keyboard.press('Enter');
+      await page.locator('.after .btn-primary').click();
+    }
+  },
+  async sequel(page, p) {
+    for (let k = 0; k < p.rounds.length; k++) {
+      const ans = p.rounds[k].answer;
+      if (k === 0) {
+        await page.getByRole('button', { name: /Show steps/ }).click();
+        await mid(page, 'sequel-hint');
+      }
+      await page.keyboard.type(String(k === 1 ? ans + 1 : ans));
+      await page.keyboard.press('Enter');
+      await page.locator('.after .btn-primary').click();
     }
   },
   async switcheroo(page, p) {
@@ -229,6 +297,9 @@ async function playDay(page, href, label) {
 try {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   page = await ctx.newPage();
+  const di = process.argv.indexOf('--date');
+  await page.clock.install({ time: new Date(`${di > 0 ? process.argv[di + 1] : '2027-01-06'}T09:30:00`) });
+  await page.clock.resume();
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   page.on('pageerror', (e) => errors.push(String(e)));
   await page.goto(url);

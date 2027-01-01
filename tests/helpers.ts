@@ -1,6 +1,7 @@
 import { loadData } from '../scripts/lib/load-data';
 import type { GenContext } from '../src/engine/context';
 import type { Puzzle, PuzzleResult } from '../src/engine/daily';
+import { answerOf } from '../src/engine/puzzles/bluff';
 
 export const data = loadData();
 export const ctx = (dayIndex = 100, practice = false): GenContext => ({ ...data, dayIndex, practice });
@@ -9,7 +10,7 @@ export const ctx = (dayIndex = 100, practice = false): GenContext => ({ ...data,
 export function perfectResult(p: Puzzle): PuzzleResult {
   switch (p.kind) {
     case 'bluff':
-      return { answers: p.rounds.map((r) => ({ chosen: r.fakeIndex, rtMs: 400, hinted: false })) };
+      return { answers: p.rounds.map((r) => ({ chosen: answerOf(r), rtMs: 400, hinted: false })) };
     case 'tangle':
       return { items: p.items.map(() => ({ solved: true, misses: 0, hints: 0, timeMs: 5000 })) };
     case 'switcheroo':
@@ -24,6 +25,12 @@ export function perfectResult(p: Puzzle): PuzzleResult {
       return { links: p.links.map(() => ({ solved: true, wrong: 0, hints: 0 })), timeMs: 30000 };
     case 'stowaways':
       return { items: p.items.map(() => ({ found: true, wrong: 0, hinted: false })), timeMs: 30000 };
+    case 'tally':
+      return { rounds: p.rounds.map((r) => ({ value: r.answer, replays: 0, timeMs: 3000 })) };
+    case 'ledger':
+      return { rounds: p.rounds.map((r) => ({ tries: [r.answer], hints: 0, timeMs: 15000 })) };
+    case 'sequel':
+      return { rounds: p.rounds.map((r) => ({ value: r.answer, hinted: false, timeMs: 8000 })) };
   }
 }
 
@@ -46,5 +53,11 @@ export function emptyResult(p: Puzzle): PuzzleResult {
       return { links: p.links.map(() => ({ solved: false, wrong: 0, hints: 0 })), timeMs: 0 };
     case 'stowaways':
       return { items: p.items.map(() => ({ found: false, wrong: 0, hinted: false })), timeMs: 0 };
+    case 'tally':
+      return { rounds: p.rounds.map(() => ({ value: null, replays: 0, timeMs: 0 })) };
+    case 'ledger':
+      return { rounds: p.rounds.map(() => ({ tries: [], hints: 0, timeMs: 0 })) };
+    case 'sequel':
+      return { rounds: p.rounds.map(() => ({ value: null, hinted: false, timeMs: 0 })) };
   }
 }

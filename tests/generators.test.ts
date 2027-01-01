@@ -3,7 +3,7 @@ import { Rng } from '../src/engine/rng';
 import { buildDay, buildPractice, generate, verify, wildcardFor, type Puzzle } from '../src/engine/daily';
 import { addDays } from '../src/engine/date';
 import { ALL_EVENTS, type EventId } from '../src/engine/types';
-import { verifyBluff, type BluffPuzzle } from '../src/engine/puzzles/bluff';
+import { generateBluffFormat, verifyBluff, type BluffPuzzle } from '../src/engine/puzzles/bluff';
 import { solveTangle, verifyTangleItem, weave } from '../src/engine/puzzles/tangle';
 import { verifySwitcheroo, type SwitcherooPuzzle } from '../src/engine/puzzles/switcheroo';
 import { verifyFlashback, type FlashbackPuzzle } from '../src/engine/puzzles/flashback';
@@ -43,7 +43,8 @@ describe('daily set', () => {
     expect(JSON.stringify(a)).toBe(JSON.stringify(b));
     expect(JSON.stringify(buildDay('2027-03-15', data).events)).not.toBe(JSON.stringify(a.events));
     expect(a.events.map((e) => e.id).slice(0, 5)).toEqual(['bluff', 'tangle', 'switcheroo', 'flashback', 'whittle']);
-    expect(a.events).toHaveLength(6);
+    expect(a.events).toHaveLength(7); // 2027 edition: five core events, a numbers event, a wildcard
+    expect(buildDay('2026-03-14', data).events).toHaveLength(6);
   });
 
   it('never repeats the wildcard on consecutive days, and uses all three', () => {
@@ -162,7 +163,12 @@ describe('difficulty actually scales', () => {
       const ts = b.rounds.flatMap((r) => r.words.filter((_, i) => i !== r.fakeIndex).map((w) => data.bluff.reals.find((x) => x[0] === w)![1]));
       return ts.reduce((a, c) => a + c, 0) / ts.length;
     };
-    expect(avg('bluff', 5, tierAvg)).toBeGreaterThan(avg('bluff', 1, tierAvg) + 1.5);
+    const classic = (d: number) => {
+      let t = 0;
+      for (let i = 0; i < 10; i++) t += tierAvg(generateBluffFormat(new Rng(`scale-bluff-${i}`), d, ctx(i * 11), 'classic'));
+      return t / 10;
+    };
+    expect(classic(5)).toBeGreaterThan(classic(1) + 1.5);
     expect((generate('bluff', new Rng('t'), 5, ctx()) as BluffPuzzle).timeMs).toBeLessThan((generate('bluff', new Rng('t'), 1, ctx()) as BluffPuzzle).timeMs);
   });
   it('tangles, whittles and doublets get longer', () => {

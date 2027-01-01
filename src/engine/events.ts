@@ -1,6 +1,8 @@
 import type { EventId, Skill } from './types';
 
 export interface EventMeta {
+  /** 'words' or 'numbers': the card groups them */
+  family?: 'numbers';
   id: EventId;
   name: string;
   tagline: string;
@@ -26,29 +28,29 @@ export const EVENTS: Record<EventId, EventMeta> = {
     hue: 299,
     skills: { vocab: 0.7, speed: 0.3 },
     rules: [
-      'Each round shows three words. Two are real English words. One is a confident little fraud.',
-      'Tap the fake before the clock runs out. Ten rounds.',
+      'Real words against confident fakes. The format changes from day to day:',
+      'Spot the fake (one of three is invented) · One is real (two of three are invented) · True meaning (pick a rare word\'s real definition) · Real or fake (one word at a time).',
       'Rare real words look fake on purpose. Trust your gut, then learn the word.',
     ],
-    scoring: ['Up to 100 per round: 70 for the right call, up to 30 for speed.', 'Zen mode: 100 per correct call, no clock.'],
-    hint: 'Eliminate: strike out one real word (−30 on that round).',
-    keys: 'Keys 1 · 2 · 3 pick a word · H for a hint',
+    scoring: ['Each round is an equal share of 1000: 70% for the right call, up to 30% for speed.', 'Zen mode: full marks for every correct call, no clock.'],
+    hint: 'Eliminate: strike out one wrong answer (−30% of that round). Not on Real or fake.',
+    keys: 'Keys 1 · 2 · 3 pick · H for a hint',
   },
   tangle: {
     id: 'tangle',
     name: 'Tangle',
-    tagline: 'Two words, woven together.',
+    tagline: 'Words woven together. Pull a thread.',
     emoji: '🧶',
     hue: 35,
     skills: { pattern: 0.7, vocab: 0.3 },
     rules: [
-      'Two words from the same category have been woven together. Each keeps its letters in order.',
-      'Tap the letters of ONE word to lift that thread out. The leftovers must spell the other word.',
-      'Three tangles, each one knottier than the last.',
+      'Words from the same category have been woven together. Each keeps its letters in order.',
+      'Tap the letters of ONE word, then Pull. The leftovers must spell the other word. A wrong pull is a miss.',
+      'Lengths are only shown early in the week. From Wednesday the last tangle hides its category, and from Friday it is a triple knot of three words.',
     ],
     scoring: ['About 333 per tangle.', 'Wrong pulls cost 10% of that tangle, each revealed letter 25%.'],
     hint: 'Reveal: lights up the next letter of a thread (−25% of that tangle).',
-    keys: 'Type letters to pull them · Backspace to drop · ? for a hint',
+    keys: 'Type letters to select · Enter to pull · Backspace to drop · ? for a hint',
   },
   switcheroo: {
     id: 'switcheroo',
@@ -60,7 +62,7 @@ export const EVENTS: Record<EventId, EventMeta> = {
     rules: [
       'Words arrive one at a time. Send each one LEFT or RIGHT.',
       'The card\'s frame tells you which rule is live: a MEANING rule (round frame) or a SPELLING rule (square frame).',
-      'The rules swap. Early in the week you get a warning. By the weekend you don\'t.',
+      'Both rules change every day, from hot-or-cold to ancient-or-modern. They swap mid-round: early in the week you get a warning, by the weekend you don\'t.',
     ],
     scoring: ['Up to ~50 per card: most for being right, a little extra for speed.', 'Timeouts count as misses.'],
     hint: 'Slow-mo: the next 6 cards get double time (−80).',
@@ -103,7 +105,7 @@ export const EVENTS: Record<EventId, EventMeta> = {
     name: 'Doublets',
     tagline: 'Change one letter at a time.',
     emoji: '🪜',
-    hue: 158,
+    hue: 162,
     skills: { flex: 0.5, vocab: 0.3, memory: 0.2 },
     rules: [
       'Turn the top word into the bottom word.',
@@ -120,7 +122,7 @@ export const EVENTS: Record<EventId, EventMeta> = {
     name: 'Bridge',
     tagline: 'One word finishes the left and starts the right.',
     emoji: '🌉',
-    hue: 353,
+    hue: 2,
     skills: { vocab: 0.6, flex: 0.4 },
     rules: [
       'Find the word that completes a compound with the left word AND starts one with the right word.',
@@ -137,7 +139,7 @@ export const EVENTS: Record<EventId, EventMeta> = {
     name: 'Stowaways',
     tagline: 'Every word is hiding something.',
     emoji: '🔦',
-    hue: 120,
+    hue: 105,
     skills: { pattern: 0.7, vocab: 0.3 },
     rules: [
       'Each word on the list has a stowaway: a member of today\'s category hidden inside it, letters in a row.',
@@ -149,12 +151,64 @@ export const EVENTS: Record<EventId, EventMeta> = {
     keys: 'Type the hidden word · Enter to submit · Tab to skip',
     wildcard: true,
   },
+  tally: {
+    id: 'tally',
+    name: 'Tally',
+    tagline: 'Keep a running total in your head.',
+    emoji: '🧮',
+    hue: 224,
+    family: 'numbers',
+    skills: { numbers: 0.6, memory: 0.4 },
+    rules: [
+      'A starting number appears, then steps flash past one at a time: + 7, × 2, − 5, ÷ 3...',
+      'Keep the running total in your head. Each step vanishes when the next arrives.',
+      'Type the final total. Four rounds, each a little longer. Whole numbers all the way.',
+    ],
+    scoring: ['250 per exact total.', 'Each replay costs 40% of that round.'],
+    hint: 'Replay: watch the steps again (−40% of that round).',
+    keys: 'Type digits · Enter to submit · R to replay',
+  },
+  ledger: {
+    id: 'ledger',
+    name: 'Ledger',
+    tagline: 'Every letter has a price.',
+    emoji: '🧾',
+    hue: 135,
+    family: 'numbers',
+    skills: { numbers: 0.5, pattern: 0.5 },
+    rules: [
+      'Each letter has a secret value from 1 to 9. A word is worth the sum of its letters.',
+      'From the words you can see, work out what the new word is worth. You never need every letter\'s value: look for words that share letters.',
+      'RAT = 12 and TAN = 15? Then ANT is 15 too (same letters as TAN). Later in the week you\'ll need sums and differences.',
+    ],
+    scoring: ['About 333 per ledger, half on a second try.', 'Each revealed letter value costs 25%.'],
+    hint: 'Reveal one letter\'s value (−25% of that ledger).',
+    keys: 'Type digits · Enter to submit · H for a hint',
+  },
+  sequel: {
+    id: 'sequel',
+    name: 'Sequel',
+    tagline: 'What comes next?',
+    emoji: '🔢',
+    hue: 330,
+    family: 'numbers',
+    skills: { pattern: 0.6, numbers: 0.4 },
+    rules: [
+      'Six numbers follow a hidden rule. Type the seventh.',
+      'Rules range from steady steps to steps that grow, double or take turns.',
+      'Every sequence has exactly one sensible answer: we check it against every rule family we know.',
+    ],
+    scoring: ['200 per sequence.', 'The step hint costs 35% of that sequence.'],
+    hint: 'Steps: shows the gaps between the numbers (−35%).',
+    keys: 'Type digits · Enter to submit · H for a hint',
+  },
 };
 
 export const SKILL_META: Record<Skill, { name: string; short: string; blurb: string; practice: EventId[] }> = {
   vocab: { name: 'Vocabulary', short: 'Vocab', blurb: 'How many words you know, and how well.', practice: ['bluff', 'bridge'] },
-  memory: { name: 'Working memory', short: 'Memory', blurb: 'Holding things in mind while you use them.', practice: ['flashback', 'whittle'] },
+  memory: { name: 'Working memory', short: 'Memory', blurb: 'Holding things in mind while you use them.', practice: ['flashback', 'tally', 'whittle'] },
   speed: { name: 'Processing speed', short: 'Speed', blurb: 'Quick, accurate decisions.', practice: ['switcheroo', 'bluff'] },
   flex: { name: 'Mental flexibility', short: 'Flex', blurb: 'Switching rules and seeing things fresh.', practice: ['switcheroo', 'whittle', 'doublets'] },
-  pattern: { name: 'Pattern recognition', short: 'Pattern', blurb: 'Spotting structure in a jumble.', practice: ['tangle', 'stowaways'] },
+  pattern: { name: 'Pattern recognition', short: 'Pattern', blurb: 'Spotting structure in a jumble.', practice: ['tangle', 'sequel', 'stowaways'] },
+  numbers: { name: 'Number sense', short: 'Numbers', blurb: 'Mental arithmetic and reasoning with numbers.', practice: ['tally', 'ledger', 'sequel'] },
 };

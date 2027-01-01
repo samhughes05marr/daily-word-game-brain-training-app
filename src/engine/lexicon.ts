@@ -77,4 +77,18 @@ export class Lexicon {
   allWords(): IterableIterator<string> {
     return this.tier.keys();
   }
+
+  private sorted: string[] | null = null;
+  /** Does any accepted word start with `p`? (binary search over a sorted copy, built once) */
+  hasPrefix(p: string): boolean {
+    const a = (this.sorted ??= [...this.tier.keys()].sort());
+    let lo = 0;
+    let hi = a.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (a[mid] < p) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo < a.length && a[lo].startsWith(p);
+  }
 }

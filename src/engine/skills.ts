@@ -3,7 +3,10 @@ import { SKILLS, clamp, type EventId, type EventScore, type Skill } from './type
 
 export type SkillMap = Record<Skill, number | null>;
 
-export const emptySkills = (): SkillMap => ({ vocab: null, memory: null, speed: null, flex: null, pattern: null });
+export const emptySkills = (): SkillMap => ({ vocab: null, memory: null, speed: null, flex: null, pattern: null, numbers: null });
+
+/** Fill skills a save predates (e.g. numbers) with null, so "unknown" is never undefined. */
+export const withAllSkills = (m: Partial<SkillMap> | undefined): SkillMap => ({ ...emptySkills(), ...(m ?? {}) });
 
 /**
  * Convert an event's per-skill performance (0..1) into skill samples (0..100), scaled by

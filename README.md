@@ -1,24 +1,25 @@
 # Lexathlon
 
-**A daily six-event word-athlon.** Five core events and a Wildcard of the Day, about seven minutes every morning. Everyone gets the same puzzles on the same date. It runs on your device, offline, with no account or backend; inside Claude, progress is also saved privately to your Claude account.
+**A daily seven-event word-athlon.** Five core word events, a numbers event and a Wildcard of the Day, about ten minutes every morning. Everyone gets the same puzzles on the same date. It runs on your device, offline, with no account or backend; inside Claude, progress is also saved privately to your Claude account.
 
 <p>
-  <img src="docs/screenshots/today.png" width="200" alt="Today: Sunday is Brutal, six events listed">
-  <img src="docs/screenshots/tangle.png" width="200" alt="Tangle: DOWNPOUR and HAIL woven together">
-  <img src="docs/screenshots/whittle.png" width="200" alt="Whittle: SPLITTING cut down to SITTING">
-  <img src="docs/screenshots/summary.png" width="200" alt="Day summary: a perfect day, six golds, spoiler-free share card">
+  <img src="docs/screenshots/today.png" width="200" alt="Today: a gentle Monday, with a teal day card and seven events listed">
+  <img src="docs/screenshots/tangle.png" width="200" alt="Tangle: two dances woven together, POLKA being pulled free">
+  <img src="docs/screenshots/tally.png" width="200" alt="Tally: a running total flashing on a blue stage">
+  <img src="docs/screenshots/summary.png" width="200" alt="Day summary: a perfect day, seven golds, spoiler-free share card">
 </p>
 
 | Event | The idea | Trains |
 |---|---|---|
-| **Bluff** | Two real words, one impostor. Spot the fake before the clock runs out. Afterwards you learn what the real ones mean. | vocabulary, speed |
-| **Tangle** | Two words from one category are woven together letter by letter. Pull one thread out. | pattern recognition |
-| **Switcheroo** | Sort words left or right, fast. The card's frame says which rule applies, and the rule keeps flipping. | mental flexibility, speed |
+| **Bluff** | Real words against confident fakes, in four formats that rotate daily: *Spot the fake*, *Lone word* (find the one real word), *True meaning* (pick a rare word's real definition) and *Verdict* (real or fake, one at a time). Afterwards you learn what the real ones mean. | vocabulary, speed |
+| **Tangle** | Words from one category are woven together letter by letter. Pull one thread out and press **Pull**. Later in the week, lengths are hidden, a category goes missing and the last tangle becomes a triple knot. | pattern recognition |
+| **Switcheroo** | Sort words left or right, fast. The card's frame says which rule applies, and the rule keeps flipping. Rules change daily: 16 meaning rules paired with spelling rules. | mental flexibility, speed |
 | **Flashback** | Words flash past. Then tap only the ones you really saw, while avoiding the word your brain swears was there. | working memory |
 | **Whittle** | Cut one letter at a time. Every cut must leave a real word. Reach par. | flexibility, vocabulary |
+| **Numbers** | Rotates daily: **Tally** (keep a running total as steps flash past), **Ledger** (letters are worth 1–9; from the clue words, total the last word) and **Sequel** (what comes next?). | number sense, memory, pattern |
 | **Wildcard** | Rotates daily: **Doublets** (COLD → WARM one letter at a time), **Bridge** (SUN ▢▢▢▢▢▢ POT), **Stowaways** (sCOWl hides an animal). | varies |
 
-Difficulty follows the week, from **Gentle Monday** to **Brutal Sunday**. Each event scores 0–1,000, with medals at 400 / 650 / 850. The whole design, including the 19 mechanics I brainstormed and scored, the reasoning and what I cut, is in **[DESIGN.md](DESIGN.md)**.
+Difficulty follows the week, from **Gentle Monday** to **Brutal Sunday**. Each event scores 0–1,000, with medals at 400 / 650 / 850. The whole design, including the 19 mechanics I brainstormed and scored, the reasoning and what I cut, is in **[DESIGN.md](DESIGN.md)**. The January 2027 review and visual refresh are written up in **[docs/UX-REVIEW.md](docs/UX-REVIEW.md)**.
 
 ## Quick start
 
@@ -48,7 +49,7 @@ The word data in `src/generated/` is pre-built and checked in. You only need `np
 | `npm run build` / `preview` | Typecheck, production build, local preview of `dist/` |
 | `npm test` | Unit tests (Vitest): generators, solvers, scoring, progression, data safety |
 | `npm run validate [start] [days]` | Generates and verifies a year of daily sets (default: 365 days from today) and writes `reports/validation.md` |
-| `npm run screens [-- --out dir --dsf 2]` | End-to-end playthrough in Chromium. Plays today's six events perfectly through the real UI and screenshots every screen (default `screenshots/`) |
+| `npm run screens [-- --out dir --dsf 2]` | End-to-end playthrough in Chromium. Plays the day's seven events perfectly (the clock is set to a 2027 date with `--date`) through the real UI and screenshots every screen (default `screenshots/`) |
 | `npm run qa` | Plays like a fallible human: wrong answers, timeouts, hints, give-ups, undo, keyboard-only stretches, a Zen archive day. Also runs an **axe-core** accessibility audit on every screen and mid-game state |
 | `npm run words` | Rebuilds `src/generated/*.json` from the word corpora |
 | `npm run icons` | Re-renders the PWA icons |
@@ -58,7 +59,9 @@ The word data in `src/generated/` is pre-built and checked in. You only need `np
 
 ## How the puzzles work
 
-**Deterministic by date.** The seed is a hash of `lexathlon-v1|YYYY-MM-DD`, fed to a small PRNG (sfc32). Every generator draws only from that stream, so the same code and data give the same puzzles on every device. Puzzle #1 is 2026-01-01. The archive can replay any past day. Usage-aware "decks" keep content from repeating for weeks:
+**Deterministic by date.** The seed is a hash of `lexathlon-v1|YYYY-MM-DD`, fed to a small PRNG (sfc32). Every generator draws only from that stream, so the same code and data give the same puzzles on every device. Puzzle #1 is 2026-01-01.
+
+**Editions.** The 2027 changes start on **2 January 2027** (`src/engine/edition.ts`). Every earlier day still builds byte-for-byte as it did, using frozen copies of the old Tangle, Switcheroo and Bluff generators (`src/engine/puzzles/v1/`), so saved results and archive reviews stay valid. `tests/editions.test.ts` checks a hash of every 2026 day against fixtures recorded before the change. The archive can replay any past day. Usage-aware "decks" keep content from repeating for weeks:
 
 - Bluff fakes: closest repeat about 100 days.
 - Tangle pairs: at least about two weeks, median about 100 days.
@@ -70,12 +73,15 @@ The word data in `src/generated/` is pre-built and checked in. You only need `np
 **Every generator has a solver.** No puzzle ships unless an independent check passes:
 
 - **Bluff:** the fake is in none of three dictionaries and isn't a real word with a prefix or suffix stuck on. Both real words are common enough at that day's tier. Nothing offensive appears, even as a substring.
-- **Tangle:** enumerates every way to split the weave into two dictionary words (any words, not only the category). Exactly one split must exist, and the weave must actually be tangled.
+- **Tangle:** enumerates every way to split the weave into two (or, for a triple knot, three) dictionary words, not only words in the category. Exactly one split must exist, and the weave must actually be tangled.
 - **Switcheroo:** every word has an unambiguous label under both rules, sides are balanced, and there are enough "conflict" cards where the rules disagree.
 - **Flashback:** studied and unstudied sets are disjoint and share no stems. The lures really are lures.
 - **Whittle / Doublets:** search over common words computes *par*. Rarer real words are still accepted from players.
 - **Bridge:** across every closed compound in the dictionary (including accidental ones like CAR+PET), exactly one middle word fits.
 - **Stowaways:** exactly one member of the broad category hides in each host, and give-aways (CATS hiding CAT) are rejected.
+- **Tally:** the running total stays within the day's cap, and no step undoes or repeats the one before it.
+- **Ledger:** a search over whole-number combinations of the clue words (coefficients −2 to 2) shows that the target's total is forced by the clues, whatever the hidden letter values.
+- **Sequel:** the sequence is fitted against every rule family (steps, ratios, growing steps, squares, alternating, interleaved, Fibonacci-style…). Every rule that fits the six terms must give the same next number.
 
 **Word data.** `scripts/build-words.ts` turns openly licensed corpora into compact JSON. The raw corpora are never shipped.
 
@@ -88,10 +94,10 @@ Licences and notices are in **[LICENSES.md](LICENSES.md)**.
 
 ## Brain training and rewards
 
-- **Five skills:** vocabulary, working memory, processing speed, mental flexibility and pattern recognition. Each event feeds weighted samples, scaled by difficulty (a perfect Sunday reads 100, a perfect Monday 60).
+- **Six skills:** vocabulary, working memory, processing speed, mental flexibility, pattern recognition and number sense. Each event feeds weighted samples, scaled by difficulty (a perfect Sunday reads 100, a perfect Monday 60).
 - **Progress views:** a radar chart (with your profile four weeks ago for comparison), trend lines and a table view. A *weakest skill* callout suggests targeted practice.
 - **Practice:** unlimited, with per-event adaptive difficulty. The **archive** holds every past day, worth XP but not streak credit.
-- **Rewards:** streaks with freezes (earn one per 7-day run, bank two, applied automatically), XP and levels, 28 badges, 15 titles and 7 unlockable themes. Personal bests are kept per event, and an all-gold day earns a perfect-day bonus.
+- **Rewards:** streaks with freezes (earn one per 7-day run, bank two, applied automatically), XP and levels, 31 badges, 15 titles and 7 unlockable themes. Personal bests are kept per event, and an all-gold day earns a perfect-day bonus.
 - **No nagging:** no notifications, no loss-aversion copy, no energy meters, no fake scarcity. Unlocks come from playing, never from paying.
 
 ## Accessibility

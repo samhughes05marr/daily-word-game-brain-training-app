@@ -106,7 +106,7 @@ export function SummaryScreen({ date }: { date: string }) {
   if (!rec || !out) {
     return (
       <Screen title="Not finished yet" back="/">
-        <p class="center">Finish all six events to see the day's summary.</p>
+        <p class="center">Finish every event to see the day's summary.</p>
         <button class="btn btn-primary" onClick={() => navigate(isToday ? '/' : `/day/${date}`)}>
           Back to the card
         </button>
@@ -149,7 +149,7 @@ export function SummaryScreen({ date }: { date: string }) {
         <h2 class="summary-headline">{headlineFor(rec.total, golds, rec.perfect)}</h2>
         <p class="summary-total">
           <CountUp to={rec.total} ms={1300} />
-          <span class="muted"> / 6,000</span>
+          <span class="muted"> / {(rec.events.length * 1000).toLocaleString('en-GB')}</span>
         </p>
         <ul class="summary-medals" aria-label="Medals by event">
           {rec.events.map((e, i) => (
@@ -163,7 +163,7 @@ export function SummaryScreen({ date }: { date: string }) {
         </ul>
         {rec.perfect && (
           <p class="perfect-banner">
-            <Icon name="star" size={18} /> Gold in all six. +100 XP perfect-day bonus.
+            <Icon name="star" size={18} /> Gold in every event. +100 XP perfect-day bonus.
           </p>
         )}
       </section>

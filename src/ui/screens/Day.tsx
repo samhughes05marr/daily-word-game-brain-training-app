@@ -4,7 +4,9 @@ import { labelFor, WEEKDAY_DIFFICULTY } from '../../engine/difficulty';
 import { EVENTS, SKILL_META } from '../../engine/events';
 import { currentTitle, levelInfo, liveStreak, MAX_FREEZES } from '../../engine/progress';
 import { clearWeakest } from '../../engine/skills';
-import { cardInsights, rowDelta } from '../../engine/insights';
+import { cardInsights, countWord, rowDelta } from '../../engine/insights';
+import { BLUFF_FORMAT_META } from '../../engine/puzzles/bluff';
+import type { DayEvent } from '../../engine/daily';
 import type { Mode } from '../../engine/types';
 import { getDay } from '../../state/data';
 import { updateSettings, useStore } from '../../state/store';
@@ -18,6 +20,15 @@ const MODES: Array<{ id: Mode; name: string; icon: string; blurb: string }> = [
   { id: 'timed', name: 'Timed', icon: 'clock', blurb: 'Speed bonuses everywhere. For the twitchy.' },
   { id: 'zen', name: 'Zen', icon: 'zen', blurb: 'No clocks at all. Speed is not tracked.' },
 ];
+
+/** Today's twist on an event, so the card itself shows that no two days are the same. */
+function eventLine(e: DayEvent): string {
+  const p = e.puzzle;
+  if (p.kind === 'bluff' && p.format) return `${BLUFF_FORMAT_META[p.format].name}: ${BLUFF_FORMAT_META[p.format].blurb.split('.')[0].toLowerCase()}.`;
+  if (p.kind === 'switcheroo' && p.setId) return `${p.meaning.question} ${p.spelling.question}`;
+  if (p.kind === 'tangle' && p.items.some((it) => it.c)) return 'Three tangles, the last a triple knot.';
+  return EVENTS[e.id].tagline;
+}
 
 function WeekStrip({ date }: { date: string }) {
   const wd = weekday(date);
@@ -44,6 +55,8 @@ export function DayScreen({ date }: { date: string }) {
   const settings = useStore((s) => s.settings);
   const label = labelFor(day.difficulty);
   const doneCount = day.events.filter((e) => play?.results[e.id]).length;
+  const total = day.events.length;
+  const k = countWord(total);
   const nextEv = day.events.find((e) => !play?.results[e.id]);
   const streak = liveStreak(progress, today);
   const lvl = levelInfo(progress.xp);
@@ -56,7 +69,7 @@ export function DayScreen({ date }: { date: string }) {
   const cta = play?.record
     ? { text: 'See the day', go: `/summary/${date}` }
     : nextEv
-      ? { text: doneCount ? `Continue · ${doneCount}/6 done` : isToday ? 'Start today’s six' : 'Play this day', go: `/play/${date}/${nextEv.id}` }
+      ? { text: doneCount ? `Continue · ${doneCount}/${total} done` : isToday ? `Start today’s ${k}` : 'Play this day', go: `/play/${date}/${nextEv.id}` }
       : null;
 
   return (
@@ -128,8 +141,8 @@ export function DayScreen({ date }: { date: string }) {
         </section>
       )}
 
-      <h2 class="section-label">{isToday ? 'Today’s six' : 'The six events'}</h2>
-      <ol class="event-list" aria-label={isToday ? 'Today’s six events' : 'This day’s six events'}>
+      <h2 class="section-label">{isToday ? `Today’s ${k}` : `The ${k} events`}</h2>
+      <ol class="event-list" aria-label={isToday ? `Today’s ${k} events` : `This day’s ${k} events`}>
         {day.events.map((e, i) => {
           const ev = EVENTS[e.id];
           const res = play?.results[e.id];
@@ -146,8 +159,9 @@ export function DayScreen({ date }: { date: string }) {
                   <span class="event-name">
                     {ev.name}
                     {ev.wildcard && <span class="pill pill-ev">Wildcard</span>}
+                    {ev.family === 'numbers' && <span class="pill pill-ev">Numbers</span>}
                   </span>
-                  <span class="event-tag">{ev.tagline}</span>
+                  <span class="event-tag">{eventLine(e)}</span>
                 </span>
                 <span class="event-status">
                   {res ? (

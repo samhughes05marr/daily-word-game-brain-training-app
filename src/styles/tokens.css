@@ -1,27 +1,31 @@
 /*
  * Design tokens. Every theme defines the same roles; components only use roles.
  *
- * The look: quiet, editorial, precise. The chrome is near-monochrome, so colour can mean
- * something: each event owns a hue, and the day card is one strong colour field whose depth
- * follows the week's difficulty. Signals are colour-blind safe (blue vs orange, never red vs
- * green) and always travel with an icon or text.
+ * The look (2027 refresh): bright, crisp and playful-precise. Cool white paper, white cards,
+ * a vivid violet accent, and bold event colours: each event owns a hue and shows it as a solid
+ * gradient tile. The day card is a saturated gradient that deepens through the week. Signals are
+ * colour-blind safe (blue vs orange, never red vs green) and always travel with an icon or text.
  */
 :root {
-  --font-display: 'Fraunces Variable', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+  --font-display: 'Bricolage Grotesque Variable', 'Avenir Next', 'Segoe UI Variable Display', system-ui, sans-serif;
   --font-ui: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --radius-s: 10px;
-  --radius: 14px;
-  --radius-l: 20px;
+  --radius-s: 12px;
+  --radius: 16px;
+  --radius-l: 22px;
   --space: 16px;
-  --tabbar-h: 62px;
+  --tabbar-h: 66px;
   --max-w: 560px;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
   --t-fast: 140ms;
   --t-med: 260ms;
-  --gold: #c39a2c;
-  --silver: #97a2ab;
-  --bronze: #b5774a;
+  --gold: #f2b01e;
+  --silver: #aeb8c6;
+  --bronze: #d9874c;
+  /* vivid event tiles: white icon on a two-stop gradient (3:1+ for the icon) */
+  --vivid-L1: 0.63;
+  --vivid-L2: 0.5;
+  --vivid-C: 0.19;
   font-size: 16px;
 }
 
@@ -32,40 +36,40 @@ html[data-text='xl'] { font-size: 20px; }
 :root,
 [data-skin='paper'] {
   color-scheme: light;
-  --bg: #f3f4f1;
-  --bg-2: #e9ebe6;
+  --bg: #f4f5fb;
+  --bg-2: #e9ebf5;
   --surface: #ffffff;
-  --surface-2: #f7f8f5;
-  --ink: #16181b;
-  --ink-2: #41454b;
-  --muted: #646a71;
-  --line: #e2e4df;
-  --line-strong: #cbcec7;
-  --hair: rgb(22 24 27 / 7%);
-  --accent: #1f5d4c;
+  --surface-2: #f7f8fd;
+  --ink: #14162e;
+  --ink-2: #3c405e;
+  --muted: #5e6385;
+  --line: #e3e5f0;
+  --line-strong: #c9cde0;
+  --hair: rgb(20 22 46 / 7%);
+  --accent: #5a3ff0;
+  --accent-2: #8b3ff0;
   --accent-ink: #ffffff;
-  --accent-soft: #dfece6;
+  --accent-soft: #ebe7ff;
   --good: #0b6585;
   --good-soft: #dceef5;
   --bad: #a9470c;
-  --bad-soft: #f9e7da;
+  --bad-soft: #fbe8da;
   --warn: #85660a;
-  --shadow: 0 1px 2px rgb(20 28 24 / 4%), 0 6px 20px -10px rgb(20 28 24 / 14%);
-  --shadow-l: 0 2px 6px rgb(20 28 24 / 6%), 0 24px 48px -16px rgb(20 28 24 / 22%);
-  --ev-s: 55%;
+  --shadow: 0 1px 2px rgb(20 22 46 / 5%), 0 8px 24px -12px rgb(20 22 46 / 14%);
+  --shadow-l: 0 2px 6px rgb(20 22 46 / 6%), 0 24px 48px -16px rgb(20 22 46 / 24%);
+  --ev-s: 60%;
   --ev-l: 40%;
-  --ev-soft-s: 45%;
-  --ev-soft-l: 94%;
-  /* event colours are OKLCH at one lightness, so every event clears 5:1 against the surface */
+  --ev-soft-s: 70%;
+  --ev-soft-l: 95%;
+  /* event colours are OKLCH at one lightness, so every event clears 4.5:1 against the surface */
   --ev-L: 0.5;
-  --ev-C: 0.115;
-  --ev-soft-L: 0.955;
-  --ev-soft-C: 0.025;
+  --ev-C: 0.15;
+  --ev-soft-L: 0.958;
+  --ev-soft-C: 0.03;
   --tile: #ffffff;
-  --tile-edge: #d8dbd4;
-  --chart-context: #b4b8b0;
-  /* the day card's colour field (see .hero) */
-  --field-h: 168;
+  --tile-edge: #d5d9e8;
+  --chart-context: #b3b8cc;
+  --field-k: 1;
 }
 
 [data-skin='grass'] {
@@ -78,12 +82,12 @@ html[data-text='xl'] { font-size: 20px; }
   --muted: #5a6a60;
   --line: #d6e0cf;
   --line-strong: #bccbb2;
-  --accent: #245f3b;
+  --accent: #1f6b40;
+  --accent-2: #177a6a;
   --accent-soft: #d9ebdc;
   --tile: #ffffff;
   --tile-edge: #c6d5bb;
   --chart-context: #a6b79c;
-  --field-h: 145;
 }
 
 [data-skin='sunrise'] {
@@ -96,12 +100,12 @@ html[data-text='xl'] { font-size: 20px; }
   --muted: #7a5d67;
   --line: #eedad0;
   --line-strong: #e0bfb0;
-  --accent: #8a2d5a;
-  --accent-soft: #f5dde7;
+  --accent: #b02a5c;
+  --accent-2: #d2452f;
+  --accent-soft: #f8dee8;
   --tile: #fffdfb;
   --tile-edge: #e8c9bb;
   --chart-context: #d2ab9b;
-  --field-h: 355;
 }
 
 [data-skin='graphite'] {
@@ -115,6 +119,7 @@ html[data-text='xl'] { font-size: 20px; }
   --line: #deded9;
   --line-strong: #c6c6c1;
   --accent: #18181a;
+  --accent-2: #3d3d42;
   --accent-soft: #e6e6e3;
   --ev-s: 14%;
   --ev-l: 34%;
@@ -127,8 +132,8 @@ html[data-text='xl'] { font-size: 20px; }
   --tile: #ffffff;
   --tile-edge: #d0d0cb;
   --chart-context: #b5b5b0;
-  --field-h: 250;
-  --field-c: 0.006;
+  --field-k: 0.12;
+  --vivid-C: 0.03;
 }
 
 /* ---------------------------------------------------------------- dark themes */
@@ -136,38 +141,40 @@ html[data-text='xl'] { font-size: 20px; }
 [data-skin='midnight'],
 [data-skin='neon'] {
   color-scheme: dark;
-  --bg: #101214;
-  --bg-2: #171a1d;
-  --surface: #1a1d21;
-  --surface-2: #212529;
-  --ink: #eceeec;
-  --ink-2: #c3c7c9;
-  --muted: #8f959a;
-  --line: #272b30;
-  --line-strong: #363b41;
+  --bg: #0b0d1c;
+  --bg-2: #12152a;
+  --surface: #161a33;
+  --surface-2: #1c213e;
+  --ink: #eef0ff;
+  --ink-2: #c5c9e6;
+  --muted: #9298bf;
+  --line: #242a4b;
+  --line-strong: #353c66;
   --hair: rgb(255 255 255 / 7%);
-  --accent: #86cdb4;
-  --accent-ink: #0b1d17;
-  --accent-soft: #1b3129;
+  --accent: #a898ff;
+  --accent-2: #d08cff;
+  --accent-ink: #120b38;
+  --accent-soft: #2a2556;
   --good: #67c1e0;
-  --good-soft: #14303a;
+  --good-soft: #13303c;
   --bad: #f0995c;
   --bad-soft: #3a2416;
   --warn: #e6c068;
-  --shadow: 0 1px 1px rgb(0 0 0 / 30%), 0 8px 24px -12px rgb(0 0 0 / 55%);
-  --shadow-l: 0 4px 10px rgb(0 0 0 / 35%), 0 24px 56px -12px rgb(0 0 0 / 60%);
-  --ev-s: 60%;
-  --ev-l: 72%;
-  --ev-soft-s: 25%;
-  --ev-soft-l: 20%;
+  --shadow: 0 1px 1px rgb(0 0 0 / 30%), 0 8px 24px -12px rgb(0 0 0 / 60%);
+  --shadow-l: 0 4px 10px rgb(0 0 0 / 35%), 0 24px 56px -12px rgb(0 0 0 / 65%);
+  --ev-s: 70%;
+  --ev-l: 74%;
+  --ev-soft-s: 35%;
+  --ev-soft-l: 22%;
   --ev-L: 0.8;
-  --ev-C: 0.11;
-  --ev-soft-L: 0.29;
-  --ev-soft-C: 0.04;
-  --tile: #22262b;
-  --tile-edge: #363b42;
-  --chart-context: #565c63;
-  --field-h: 168;
+  --ev-C: 0.13;
+  --ev-soft-L: 0.3;
+  --ev-soft-C: 0.06;
+  --tile: #20264a;
+  --tile-edge: #343c6a;
+  --chart-context: #4f5783;
+  --vivid-L1: 0.66;
+  --vivid-L2: 0.52;
 }
 
 [data-skin='midnight'] {
@@ -181,12 +188,12 @@ html[data-text='xl'] { font-size: 20px; }
   --line: #222c4a;
   --line-strong: #313d63;
   --accent: #9fc2ff;
+  --accent-2: #8fe3ff;
   --accent-ink: #0b1630;
   --accent-soft: #1f2d52;
   --tile: #1c2646;
   --tile-edge: #313d63;
   --chart-context: #4a5687;
-  --field-h: 262;
 }
 
 [data-skin='neon'] {
@@ -200,6 +207,7 @@ html[data-text='xl'] { font-size: 20px; }
   --line: #24233c;
   --line-strong: #36345a;
   --accent: #3cf2b4;
+  --accent-2: #4fd8ff;
   --accent-ink: #00170f;
   --accent-soft: #0e3328;
   --ev-s: 100%;
@@ -209,7 +217,6 @@ html[data-text='xl'] { font-size: 20px; }
   --tile: #1a1a2d;
   --tile-edge: #3a3863;
   --chart-context: #4b4870;
-  --field-h: 300;
 }
 
 /* ---------------------------------------------------------------- high-contrast signal palette */

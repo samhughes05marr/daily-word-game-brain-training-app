@@ -6,14 +6,19 @@ export type EventId =
   | 'whittle'
   | 'doublets'
   | 'bridge'
-  | 'stowaways';
+  | 'stowaways'
+  | 'tally'
+  | 'ledger'
+  | 'sequel';
 
 export const CORE_EVENTS: EventId[] = ['bluff', 'tangle', 'switcheroo', 'flashback', 'whittle'];
+/** The numbers slot (from EDITION2_START): one of these every day, never the same two days running. */
+export const NUMBER_EVENTS: EventId[] = ['tally', 'ledger', 'sequel'];
 export const WILDCARDS: EventId[] = ['doublets', 'bridge', 'stowaways'];
-export const ALL_EVENTS: EventId[] = [...CORE_EVENTS, ...WILDCARDS];
+export const ALL_EVENTS: EventId[] = [...CORE_EVENTS, ...NUMBER_EVENTS, ...WILDCARDS];
 
-export type Skill = 'vocab' | 'memory' | 'speed' | 'flex' | 'pattern';
-export const SKILLS: Skill[] = ['vocab', 'memory', 'speed', 'flex', 'pattern'];
+export type Skill = 'vocab' | 'memory' | 'speed' | 'flex' | 'pattern' | 'numbers';
+export const SKILLS: Skill[] = ['vocab', 'memory', 'speed', 'flex', 'pattern', 'numbers'];
 
 export type Mode = 'standard' | 'timed' | 'zen';
 export type Medal = 'gold' | 'silver' | 'bronze' | 'none';

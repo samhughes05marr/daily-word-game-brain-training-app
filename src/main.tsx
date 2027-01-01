@@ -1,5 +1,5 @@
 import { render } from 'preact';
-import '@fontsource-variable/fraunces/opsz.css';
+import '@fontsource-variable/bricolage-grotesque';
 import '@fontsource-variable/inter';
 import './styles/tokens.css';
 import './styles/base.css';

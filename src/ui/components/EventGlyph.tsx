@@ -19,6 +19,12 @@ const ICON: Record<EventId, string> = {
   bridge: 'M2.5 16.5h19M4.5 16.5c0-4.4 3.4-8 7.5-8s7.5 3.6 7.5 8M8.2 16.5v-5.7M12 16.5v-8M15.8 16.5v-5.7',
   // hidden words
   stowaways: 'M10.5 15.8a5.3 5.3 0 1 0 0-10.6 5.3 5.3 0 0 0 0 10.6zM14.4 14.4l5.6 5.6',
+  // a plus becoming an equals: the running total
+  tally: 'M6.5 4v7M3 7.5h7M14 6h7M14 9h7M3.5 17.5h6.5M14 14.5h7M14 17.5h7M14 20.5h7',
+  // a receipt with a price column
+  ledger: 'M6 3.5h12v17l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4-2 1.4zM9 8h4M9 11.5h4M9 15h4M15.5 8h.01M15.5 11.5h.01M15.5 15h.01',
+  // rising steps and a next one
+  sequel: 'M3.5 19.5h3v-4h3v-4h3v-4h3M18 7.5h2.5M20.5 5v5',
 };
 
 export function EventGlyph({ id, size = 44, solid = false }: { id: EventId; size?: number; solid?: boolean }) {

@@ -9,6 +9,9 @@ import { StowawaysGame, StowawaysReview } from './Stowaways';
 import { SwitcherooGame, SwitcherooReview } from './Switcheroo';
 import { TangleGame, TangleReview } from './Tangle';
 import { WhittleGame, WhittleReview } from './Whittle';
+import { TallyGame, TallyReview } from './Tally';
+import { LedgerGame, LedgerReview } from './Ledger';
+import { SequelGame, SequelReview } from './Sequel';
 
 type AnyGame = ComponentType<{ puzzle: Puzzle; mode: Mode; onDone: (r: PuzzleResult) => void }>;
 type AnyReview = ComponentType<{ puzzle: Puzzle; result: PuzzleResult }>;
@@ -22,4 +25,7 @@ export const GAMES: Record<EventId, { Game: AnyGame; Review: AnyReview }> = {
   doublets: { Game: DoubletsGame as unknown as AnyGame, Review: DoubletsReview as unknown as AnyReview },
   bridge: { Game: BridgeGame as unknown as AnyGame, Review: BridgeReview as unknown as AnyReview },
   stowaways: { Game: StowawaysGame as unknown as AnyGame, Review: StowawaysReview as unknown as AnyReview },
+  tally: { Game: TallyGame as unknown as AnyGame, Review: TallyReview as unknown as AnyReview },
+  ledger: { Game: LedgerGame as unknown as AnyGame, Review: LedgerReview as unknown as AnyReview },
+  sequel: { Game: SequelGame as unknown as AnyGame, Review: SequelReview as unknown as AnyReview },
 };

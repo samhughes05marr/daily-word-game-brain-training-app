@@ -75,7 +75,11 @@ const MEDAL_LABEL: Record<Medal, string> = { gold: 'Gold', silver: 'Silver', bro
 export function MedalDisc({ medal, size = 28, animate = false }: { medal: Medal; size?: number; animate?: boolean }) {
   return (
     <span class={`medal medal-${medal} ${animate ? 'medal-pop' : ''}`} style={{ '--size': `${size}px` }} role="img" aria-label={MEDAL_LABEL[medal]}>
-      {medal === 'none' ? '' : medal[0].toUpperCase()}
+      {medal !== 'none' && (
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path fill="currentColor" d="M12 2.8l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 16.8l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" />
+        </svg>
+      )}
     </span>
   );
 }
@@ -150,10 +154,11 @@ export const focusOnMount = (el: HTMLElement | null) => {
 export function useKeys(handler: (e: KeyboardEvent) => void, _deps?: unknown[], allowInputs = false) {
   // Subscribe once and always call the handler from the latest render. Re-subscribing in an
   // effect left a frame after every state change where keys reached the previous render's
-  // closure (a fast "next, then answer" lost the answer).
+  // closure (a fast "next, then answer" lost the answer). A layout effect, so a component that
+  // mounts mid-game (a number pad for the next round) listens from its first commit, not a frame later.
   const latest = useRef(handler);
   latest.current = handler;
-  useEffect(() => {
+  useLayoutEffect(() => {
     const on = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const t = e.target as HTMLElement | null;

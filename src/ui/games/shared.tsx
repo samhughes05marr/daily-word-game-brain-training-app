@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import type { Mode } from '../../engine/types';
 import { Icon } from '../components/Icon';
+import { useKeys } from '../components/common';
 
 export interface GameProps<P, R> {
   puzzle: P;
@@ -121,5 +122,70 @@ export function TileInput(props: {
         ))}
       </span>
     </label>
+  );
+}
+
+/**
+ * A number pad for the numbers events: on-screen digits (big, thumb-friendly) plus the keyboard.
+ * The value shows in a live region so screen readers hear each digit.
+ */
+export function NumPad(props: {
+  value: string;
+  onChange: (v: string) => void;
+  onSubmit: (value: string) => void;
+  disabled?: boolean;
+  maxLen?: number;
+  label: string;
+  tone?: 'good' | 'bad' | null;
+  submitLabel?: string;
+}) {
+  const max = props.maxLen ?? 5;
+  // Keys can arrive faster than renders: track the value as typed, not as last rendered, so a
+  // quick "4, 2, Enter" submits 42 rather than 4 (or nothing).
+  const typed = useRef(props.value);
+  const seen = useRef(props.value);
+  if (props.value !== seen.current) seen.current = typed.current = props.value;
+  const set = (v: string) => {
+    typed.current = seen.current = v;
+    props.onChange(v);
+  };
+  const press = (k: string) => {
+    if (props.disabled) return;
+    const v = typed.current;
+    if (k === 'back') set(v.slice(0, -1));
+    else if (k === 'ok') {
+      if (v) props.onSubmit(v);
+    } else if (v.length < max) set(v === '0' ? k : v + k);
+  };
+  useKeys((e) => {
+    if (props.disabled) return;
+    if (/^[0-9]$/.test(e.key)) press(e.key);
+    else if (e.key === 'Backspace') press('back');
+    else if (e.key === 'Enter') {
+      e.preventDefault();
+      // this Enter is the answer: don't let the game's own "Enter for next" see it too
+      if (typed.current) e.stopImmediatePropagation();
+      press('ok');
+    }
+  });
+  const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'back', '0', 'ok'];
+  return (
+    <div class={`numpad ${props.disabled ? 'is-disabled' : ''}`}>
+      <output class={`numpad-display ${props.tone ? `is-${props.tone}` : ''}`} aria-live="polite" aria-label={props.label}>
+        {props.value || <span class="numpad-placeholder">?</span>}
+      </output>
+      <div class="numpad-keys" role="group" aria-label="Number pad">
+        {keys.map((k) => (
+          <button
+            class={`numpad-key ${k === 'ok' ? 'is-ok' : ''} ${k === 'back' ? 'is-back' : ''}`}
+            onClick={() => press(k)}
+            disabled={props.disabled || (k === 'ok' && !props.value)}
+            aria-label={k === 'back' ? 'Delete' : k === 'ok' ? props.submitLabel ?? 'Submit' : k}
+          >
+            {k === 'back' ? <Icon name="backspace" size={22} /> : k === 'ok' ? <Icon name="check" size={22} /> : k}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }

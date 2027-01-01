@@ -34,6 +34,8 @@ const PATHS: Record<string, string> = {
   cloudOff: 'M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 9.1 4.75 4.75 0 0 0 7 18.5zM12 10.5v3.5M12 16.5h.01',
   device: 'M8 3h8a1.5 1.5 0 0 1 1.5 1.5v15A1.5 1.5 0 0 1 16 21H8a1.5 1.5 0 0 1-1.5-1.5v-15A1.5 1.5 0 0 1 8 3zM11 18h2',
   trend: 'M3 17l6-6 4 4 8-8M15 7h6v6',
+  backspace: 'M9 5h11a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9l-6-7zM12 9.5l5 5M17 9.5l-5 5',
+  replay: 'M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5',
 };
 
 export function Icon({ name, size = 22, label, class: cls }: { name: keyof typeof PATHS | string; size?: number; label?: string; class?: string }) {

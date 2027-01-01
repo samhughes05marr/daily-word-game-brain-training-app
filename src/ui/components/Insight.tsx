@@ -107,7 +107,7 @@ export function DayInsightCard({ insight }: { insight: DayInsight }) {
           <li>{l}</li>
         ))}
       </ul>
-      <FormBars values={totals} max={6000} avg={avg} labels={labels} caption={`Your last ${totals.length} day totals, oldest first: ${totals.join(', ')}.`} />
+      <FormBars values={totals} max={Math.max(6000, ...totals)} avg={avg} labels={labels} caption={`Your last ${totals.length} day totals, oldest first: ${totals.join(', ')}.`} />
       <StatRow stats={insight.stats} />
     </section>
   );

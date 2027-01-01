@@ -11,7 +11,8 @@ export function shareText(rec: DayRecord, number: number, streak: number): strin
   const label = labelFor(rec.difficulty);
   const mode = rec.mode === 'timed' ? ' ⏱️' : rec.mode === 'zen' ? ' 🧘' : '';
   const cells = rec.events.map((e) => `${EVENTS[e.id].emoji}${MEDAL_EMOJI[e.medal]}`);
-  const rows = [cells.slice(0, 3).join(' '), cells.slice(3).join(' ')];
+  const half = Math.ceil(cells.length / 2);
+  const rows = [cells.slice(0, half).join(' '), cells.slice(half).join(' ')];
   const tail = [`${rec.total.toLocaleString('en-US')} pts`];
   if (rec.kind === 'daily' && streak > 1) tail.push(`🔥${streak}`);
   if (rec.perfect) tail.push('💎 Perfect day');

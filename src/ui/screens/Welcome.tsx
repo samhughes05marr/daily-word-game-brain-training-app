@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks';
 import { EVENTS } from '../../engine/events';
-import { CORE_EVENTS, WILDCARDS } from '../../engine/types';
+import { CORE_EVENTS, NUMBER_EVENTS, WILDCARDS } from '../../engine/types';
 import { updateSettings } from '../../state/store';
 import { EventGlyph } from '../components/EventGlyph';
 import { Icon } from '../components/Icon';
@@ -8,8 +8,8 @@ import { navigate } from '../router';
 
 const SLIDES = [
   {
-    title: 'Six events. Ten minutes.',
-    body: 'Every day you get five core events and one wildcard. Spot fake words, untangle threads, sort at speed, remember lists, whittle words down.',
+    title: 'Seven events. Ten minutes.',
+    body: 'Every day: five word events, a numbers event and a wildcard. Spot fake words, untangle threads, sort at speed, remember lists, whittle words down, then crunch some numbers.',
     art: 'events',
   },
   {
@@ -18,8 +18,8 @@ const SLIDES = [
     art: 'week',
   },
   {
-    title: 'Train five skills.',
-    body: 'Vocabulary, memory, speed, flexibility and pattern-spotting. Lexathlon tracks each one and points you at your weakest. Streaks come with freezes, because life happens.',
+    title: 'Train six skills.',
+    body: 'Vocabulary, memory, speed, flexibility, pattern-spotting and number sense. Lexathlon tracks each one and points you at your weakest. Streaks come with freezes, because life happens.',
     art: 'skills',
   },
 ];
@@ -40,7 +40,7 @@ export function WelcomeScreen() {
         <div class="welcome-art" aria-hidden="true">
           {s.art === 'events' && (
             <div class="welcome-glyphs">
-              {[...CORE_EVENTS, WILDCARDS[0]].map((id, k) => (
+              {[...CORE_EVENTS, NUMBER_EVENTS[0], WILDCARDS[0]].map((id, k) => (
                 <span style={{ '--d': `${k * 70}ms` }}>
                   <EventGlyph id={id} size={52} />
                 </span>
@@ -58,8 +58,8 @@ export function WelcomeScreen() {
           )}
           {s.art === 'skills' && (
             <svg viewBox="0 0 120 120" width="150" class="welcome-radar">
-              <polygon points="60,10 108,45 90,102 30,102 12,45" class="radar-ring is-outer" />
-              <polygon points="60,30 92,50 80,88 40,92 28,48" class="radar-area" />
+              <polygon points="60,10 103.3,35 103.3,85 60,110 16.7,85 16.7,35" class="radar-ring is-outer" />
+              <polygon points="60,28 92,42 88,80 60,96 30,78 26,46" class="radar-area" />
             </svg>
           )}
         </div>
@@ -89,7 +89,7 @@ export function WelcomeScreen() {
           )}
         </div>
         <p class="muted small">
-          Wildcards rotate: {WILDCARDS.map((w) => EVENTS[w].name).join(', ')}.
+          Numbers rotate: {NUMBER_EVENTS.map((w) => EVENTS[w].name).join(', ')}. Wildcards rotate: {WILDCARDS.map((w) => EVENTS[w].name).join(', ')}.
         </p>
       </main>
     </div>

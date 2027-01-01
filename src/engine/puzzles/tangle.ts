@@ -1,8 +1,14 @@
 /**
- * TANGLE — two words woven together, each keeping its letter order. Pull one thread out.
+ * TANGLE — words woven together, each keeping its letter order. Pull one thread out.
  * e.g. LEMON + PEAR -> "PLEEAMORN". Trains pattern recognition.
+ *
+ * 2027 edition (this file): every pull is submitted, so a wrong pull is a miss rather than a free
+ * probe; word lengths are shown only early in the week; from midweek the last tangle hides its
+ * category, and from Friday it is a triple knot of three words. 2026 puzzles (puzzles/v1) have
+ * no `pull`, `owner` or `show*` fields and play exactly as they did.
  */
 import { CATEGORIES, type Category } from '../../data/categories';
+import { CATEGORIES2 } from '../../data/categories2';
 import { FAKE_SUBSTRINGS } from '../../data/blocklist';
 import { generateVerified, type GenContext } from '../context';
 import type { Lexicon } from '../lexicon';
@@ -13,16 +19,26 @@ export interface TangleItem {
   woven: string;
   a: string;
   b: string;
+  /** third word of a triple knot */
+  c?: string;
   /** mask[i] === true when woven[i] belongs to word a */
   mask: boolean[];
+  /** which word (0 a, 1 b, 2 c) each letter belongs to; absent on 2026 puzzles */
+  owner?: number[];
   categoryId: string;
   categoryLabel: string;
+  /** default true */
+  showCategory?: boolean;
+  /** default true */
+  showLengths?: boolean;
 }
 
 export interface TanglePuzzle {
   kind: 'tangle';
   items: TangleItem[];
   difficulty: number;
+  /** 'submit': pulls are checked when you press Pull; absent (2026): checked as you tap */
+  pull?: 'submit';
 }
 
 export interface TangleItemResult {
@@ -38,205 +54,227 @@ export interface TangleResult {
 
 export const TANGLE_HINT_COST = 0.25; // fraction of an item's value per revealed letter
 export const TANGLE_MISS_COST = 0.1;
+const MIN_WORD = 3;
 
-/** Total woven length grows per item (Mon 8/10/12 ... Sun 12/14/15); split into two near-equal words. */
-function lengthsFor(d: number, k: number, rng: Rng): [number, number] {
-  const total = Math.min(15, Math.round(at(d, 8, 11.5)) + 2 * k);
-  const gap = rng.int(Math.min(3, total - 7));
-  const b = Math.max(3, Math.floor((total - gap) / 2));
-  return [total - b, b];
-}
+export const tangleWords = (it: TangleItem): string[] => (it.c ? [it.a, it.b, it.c] : [it.a, it.b]);
+export const tangleOwners = (it: TangleItem): number[] => it.owner ?? it.mask.map((m) => (m ? 0 : 1));
 
-/** Weave two words. chaos 0 = long alternating chunks, 1 = per-letter coin flips. */
-export function weave(rng: Rng, a: string, b: string, chaos: number): { woven: string; mask: boolean[] } {
-  let i = 0;
-  let j = 0;
-  let fromA = rng.chance(0.5);
+/** Weave words together. chaos 0 = long alternating chunks, 1 = short random runs. */
+export function weaveMany(rng: Rng, words: string[], chaos: number): { woven: string; owner: number[] } {
+  const pos = words.map(() => 0);
   let out = '';
-  const mask: boolean[] = [];
+  const owner: number[] = [];
   const maxChunk = Math.max(1, Math.round(3 - 2 * chaos));
-  while (i < a.length || j < b.length) {
-    if (i >= a.length) fromA = false;
-    else if (j >= b.length) fromA = true;
+  let cur = rng.int(words.length);
+  const total = words.reduce((s, w) => s + w.length, 0);
+  while (out.length < total) {
+    if (pos[cur] >= words[cur].length) cur = words.findIndex((w, i) => pos[i] < w.length);
     const run = 1 + rng.int(maxChunk);
-    for (let r = 0; r < run; r++) {
-      if (fromA && i < a.length) {
-        out += a[i++];
-        mask.push(true);
-      } else if (!fromA && j < b.length) {
-        out += b[j++];
-        mask.push(false);
-      }
+    for (let r = 0; r < run && pos[cur] < words[cur].length; r++) {
+      out += words[cur][pos[cur]++];
+      owner.push(cur);
     }
-    fromA = chaos > 0.5 ? rng.chance(0.5) : !fromA;
+    const others = words.map((_, i) => i).filter((i) => i !== cur && pos[i] < words[i].length);
+    if (others.length && !(chaos > 0.5 && pos[cur] < words[cur].length && rng.chance(0.3))) cur = rng.pick(others);
   }
-  return { woven: out, mask };
+  return { woven: out, owner };
 }
 
-function switches(mask: boolean[]): number {
+/** Two-word weave (kept for the 2026 tests and tools). */
+export function weave(rng: Rng, a: string, b: string, chaos: number): { woven: string; mask: boolean[] } {
+  const { woven, owner } = weaveMany(rng, [a, b], chaos);
+  return { woven, mask: owner.map((o) => o === 0) };
+}
+
+function switches(owner: readonly (number | boolean)[]): number {
   let n = 0;
-  for (let i = 1; i < mask.length; i++) if (mask[i] !== mask[i - 1]) n++;
+  for (let i = 1; i < owner.length; i++) if (owner[i] !== owner[i - 1]) n++;
   return n;
 }
+
+/**
+ * Every subsequence of `s` of length k that is an accepted word, with the leftover letters.
+ * Depth-first with prefix pruning: a branch stops as soon as no word starts with it.
+ */
+function wordSubsequences(s: string, k: number, lex: Lexicon): Array<{ word: string; rest: string }> {
+  const n = s.length;
+  const out: Array<{ word: string; rest: string }> = [];
+  const picked: boolean[] = new Array(n).fill(false);
+  const rec = (i: number, word: string) => {
+    if (word.length === k) {
+      if (!lex.accept(word)) return;
+      let rest = '';
+      for (let j = 0; j < n; j++) if (!picked[j]) rest += s[j];
+      out.push({ word, rest });
+      return;
+    }
+    if (n - i < k - word.length) return;
+    const w2 = word + s[i];
+    if (lex.hasPrefix(w2)) {
+      picked[i] = true;
+      rec(i + 1, w2);
+      picked[i] = false;
+    }
+    rec(i + 1, word);
+  };
+  rec(0, '');
+  return out;
+}
+
+const range = (lo: number, hi: number) => (hi < lo ? [] : Array.from({ length: hi - lo + 1 }, (_, i) => lo + i));
 
 /**
  * Solver: every way to split `woven` into a subsequence of length la and its complement
  * where BOTH are accepted dictionary words. Returns distinct unordered pairs.
  */
 export function solveTangle(woven: string, la: number, lb: number, lex: Lexicon): Array<[string, string]> {
-  const n = woven.length;
-  if (la + lb !== n) return [];
+  if (la + lb !== woven.length) return [];
   const pairs = new Map<string, [string, string]>();
-  const pick: number[] = [];
-  const rec = (pos: number) => {
-    if (pick.length === la) {
-      let s = '';
-      let rest = '';
-      let p = 0;
-      for (let i = 0; i < n; i++) {
-        if (p < pick.length && pick[p] === i) {
-          s += woven[i];
-          p++;
-        } else rest += woven[i];
-      }
-      if (lex.accept(s) && lex.accept(rest)) {
-        const key = [s, rest].sort().join('|');
-        pairs.set(key, [s, rest]);
-      }
-      return;
-    }
-    if (n - pos < la - pick.length) return;
-    for (let i = pos; i < n; i++) {
-      pick.push(i);
-      rec(i + 1);
-      pick.pop();
-    }
-  };
-  rec(0);
+  for (const { word, rest } of wordSubsequences(woven, la, lex)) {
+    if (lex.accept(rest)) pairs.set([word, rest].sort().join('|'), [word, rest]);
+  }
   return [...pairs.values()];
 }
 
+/** Every unordered split into `parts` accepted words (3+ letters each), optionally of given lengths. */
+export function solveTangleAny(woven: string, parts: 2 | 3, lex: Lexicon, lengths?: number[]): string[][] {
+  const found = new Map<string, string[]>();
+  const n = woven.length;
+  const add = (ws: string[]) => found.set(ws.slice().sort().join('|'), ws);
+  if (parts === 2) {
+    const ks = lengths ? [lengths[0]] : range(MIN_WORD, n - MIN_WORD);
+    for (const k of ks) for (const { word, rest } of wordSubsequences(woven, k, lex)) if (lex.accept(rest)) add([word, rest]);
+  } else {
+    const ks = lengths ? [lengths[0]] : range(MIN_WORD, n - 2 * MIN_WORD);
+    for (const k of ks) {
+      for (const first of wordSubsequences(woven, k, lex)) {
+        const ks2 = lengths ? [lengths[1]] : range(MIN_WORD, first.rest.length - MIN_WORD);
+        for (const k2 of ks2) {
+          for (const second of wordSubsequences(first.rest, k2, lex)) {
+            if (!lex.accept(second.rest)) continue;
+            if (lengths && second.rest.length !== lengths[2]) continue;
+            add([first.word, second.word, second.rest]);
+          }
+        }
+      }
+    }
+  }
+  return [...found.values()];
+}
+
+/** Can `rest` be split into `parts` accepted words? (the UI's check on a triple's first pull) */
+export function splitsInto(rest: string, parts: 1 | 2, lex: Lexicon): boolean {
+  return parts === 1 ? lex.accept(rest) : solveTangleAny(rest, 2, lex).length > 0;
+}
+
 export function tangleCategories(lex: Lexicon): Category[] {
-  return CATEGORIES.filter((c) => c.tangle).map((c) => ({
-    ...c,
-    members: c.members.filter((m) => lex.fair(m, 3) && m.length >= 3),
-  }));
+  return [...CATEGORIES, ...CATEGORIES2]
+    .filter((c) => c.tangle)
+    .map((c) => ({ ...c, members: [...new Set(c.members)].filter((m) => lex.fair(m, 3) && m.length >= 3) }))
+    .filter((c) => c.members.length >= 8);
 }
 
 const orderCache = new WeakMap<Lexicon, Map<string, string[]>>();
-/** A category's words in a fixed, seeded order (the daily deal walks it lap by lap). */
-function tangleOrder(lex: Lexicon, cat: { id: string; members: readonly string[] }): string[] {
+function tangleOrder(lex: Lexicon, cat: Category): string[] {
   let m = orderCache.get(lex);
   if (!m) orderCache.set(lex, (m = new Map()));
   let o = m.get(cat.id);
-  if (!o) {
-    o = new Rng(`tangle-order|${cat.id}`).shuffle(cat.members.filter((w) => (lex.tierOf(w) ?? 9) <= 3 && w.length >= 3));
-    m.set(cat.id, o);
-  }
+  if (!o) m.set(cat.id, (o = new Rng(`tangle2-order|${cat.id}`).shuffle(cat.members)));
   return o;
 }
 
+const distinct = (ws: string[]) => ws.every((x, i) => ws.every((y, j) => i === j || (x !== y && !x.includes(y) && !y.includes(x))));
+
 export function generateTangle(rng: Rng, d: number, ctx: GenContext): TanglePuzzle {
   const cats = tangleCategories(ctx.lex);
-  const catDeck = ctx.practice ? rng.shuffle(cats) : deckSlice(cats, 'tangle-cat', ctx.dayIndex, 3, cats.length);
-  const maxTier = d < 2.5 ? 2 : 3;
-  const chaos = at(d, 0.15, 1);
-  const minSwitch = Math.round(at(d, 3, 6));
+  const catDeck = ctx.practice ? rng.shuffle(cats) : deckSlice(cats, 'tangle2-cat', ctx.dayIndex, 3, cats.length);
+  const chaos = at(d, 0.45, 1);
+  const showLengths = d < 2;
   const usedCats = new Set<string>();
   const items: TangleItem[] = [];
 
   for (let k = 0; k < 3; k++) {
+    const triple = k === 2 && d >= 3.6;
+    const showCategory = !(k === 2 && (triple ? d >= 4.6 : d >= 2.4));
+    const minSwitch = Math.round(at(d, 4, 7)) + (triple ? 2 : 0);
     const item = generateVerified<TangleItem>(
       `tangle#${k}`,
-      120,
+      200,
       (attempt, relax) => {
-        // today's three categories first; only wander the whole deck if they can't make a fair tangle
-        const today = attempt < 60 ? catDeck.slice(0, 3) : catDeck;
+        const today = attempt < 100 ? catDeck.slice(0, 3) : catDeck;
         const fresh = today.filter((c) => !usedCats.has(c.id));
         const cat = rng.pick(fresh.length ? fresh : catDeck);
-        let [la, lb] = lengthsFor(d, k, rng);
-        if (relax) {
-          la = Math.max(4, la - 1);
-          lb = Math.max(3, lb - 1);
-        }
-        const tierOk = (m: string) => (ctx.lex.tierOf(m) ?? 9) <= (relax ? 3 : maxTier);
-        const okPair = (a: string, b: string) => b !== a && !b.includes(a) && !a.includes(b);
-        let a: string;
-        let b: string;
-        // Daily puzzles deal each category from a fixed shuffled order, one disjoint window of six
-        // words per lap (a category comes round about weekly). Neighbouring appearances can't
-        // share a word, and an exact pair only recurs once the windows wrap round, months later.
+        const maxTier = relax || d >= 2.4 ? 3 : 2;
+        const all = cat.members.filter((m) => (ctx.lex.tierOf(m) ?? 9) <= maxTier);
+        // a rolling window of the category's words, so neighbouring appearances use different ones
         const j = catDeck.indexOf(cat);
-        const catLap = !ctx.practice && j >= 0 && j < 3 ? Math.floor((ctx.dayIndex * 3 + j) / cats.length) : -1;
-        const lap = !relax && attempt < 40 ? catLap : -1;
-        const order = tangleOrder(ctx.lex, cat);
-        const n = order.length;
-        const W = Math.min(6, n);
-        if (lap >= 0) {
-          // most failed checks are the random weave, not the pair: retries stay in this lap's
-          // window, re-weaving each ranked pair a few times, so they can't stray into a
-          // neighbouring lap's words (after 40 attempts the generator falls back to a free draw)
-          const from = lap * W;
-          const win = Array.from({ length: W }, (_, i) => order[(from + i) % n]).filter((w) => tierOk(w) && w.length >= 3);
-          const total = la + lb;
-          const ranked: Array<{ pair: [string, string]; cost: number }> = [];
-          for (let x = 0; x < win.length; x++) {
-            for (let y = 0; y < win.length; y++) {
-              const [p, q] = [win[x], win[y]];
-              if (x === y || p.length < q.length || p.length < 4 || !okPair(p, q)) continue;
-              if (p[0] === q[0] && d < 3) continue;
-              const cost = Math.abs(p.length + q.length - total) * 10 + x + y;
-              if (cost < 30) ranked.push({ pair: [p, q], cost }); // at most two letters off today's length
-            }
-          }
-          ranked.sort((u, v) => u.cost - v.cost);
-          const choice = ranked[Math.floor(attempt / 3) % Math.max(1, ranked.length)];
-          if (!choice) return null;
-          [a, b] = choice.pair;
-        } else {
-          // a free draw (practice, or a daily window with no fair pair) still steers clear of the
-          // words dealt on this category's previous and next appearances
-          const near = new Set<string>();
-          if (catLap >= 0) for (const L of [catLap - 1, catLap + 1]) for (let i = 0; i < W; i++) near.add(order[(((L * W + i) % n) + n) % n]);
-          const all = cat.members.filter(tierOk);
-          const pool = all.filter((m) => !near.has(m)).length >= 6 ? all.filter((m) => !near.has(m)) : all;
-          const as = pool.filter((m) => m.length === la);
-          const bs = pool.filter((m) => m.length === lb);
-          if (!as.length || !bs.length) return null;
-          a = rng.pick(as);
-          const bCands = bs.filter((x) => okPair(a, x));
-          if (!bCands.length) return null;
-          b = rng.pick(bCands);
+        const lap = ctx.practice || j < 0 ? -1 : Math.floor((ctx.dayIndex * 3 + j) / cats.length);
+        const order = tangleOrder(ctx.lex, cat).filter((m) => all.includes(m));
+        const W = Math.min(order.length, 12);
+        const windowed = lap >= 0 && attempt < 60 ? Array.from({ length: W }, (_, i) => order[(lap * W + i) % order.length]) : all;
+        const pool = windowed.length >= 4 ? windowed : all;
+        const count = triple ? 3 : 2;
+        const total = triple ? Math.round(at(d, 12, 15)) - (relax ? 1 : 0) : Math.min(15, Math.round(at(d, 9, 12)) + k - (relax ? 1 : 0));
+        const words: string[] = [];
+        for (let t = 0; t < 30 && words.length < count; t++) {
+          const need = count - words.length;
+          const remaining = total - words.reduce((s, x) => s + x.length, 0);
+          const cands = pool.filter((m) => {
+            if (words.includes(m)) return false;
+            if (need === 1) return Math.abs(m.length - remaining) <= 1;
+            return m.length >= MIN_WORD + (triple ? 0 : 1) && m.length <= remaining - MIN_WORD * (need - 1);
+          });
+          if (!cands.length) break;
+          const w = rng.pick(cands);
+          if (distinct([...words, w])) words.push(w);
         }
-        // shared first letters make the opening too ambiguous to be fun
-        if (a[0] === b[0] && d < 3) return null;
-        const { woven, mask } = weave(rng, a, b, chaos);
-        return { woven, a, b, mask, categoryId: cat.id, categoryLabel: cat.label };
+        if (words.length !== count) return null;
+        // shared first letters make the opening too ambiguous to be fun early in the week
+        if (d < 3 && new Set(words.map((x) => x[0])).size < count) return null;
+        const { woven, owner } = weaveMany(rng, words, chaos);
+        return {
+          woven,
+          a: words[0],
+          b: words[1],
+          ...(triple ? { c: words[2] } : {}),
+          mask: owner.map((o) => o === 0),
+          owner,
+          categoryId: cat.id,
+          categoryLabel: cat.label,
+          showCategory,
+          showLengths,
+        };
       },
       (it) => verifyTangleItem(it, ctx.lex, minSwitch),
     );
     usedCats.add(item.categoryId);
     items.push(item);
   }
-  return { kind: 'tangle', items, difficulty: d };
+  return { kind: 'tangle', items, difficulty: d, pull: 'submit' };
 }
 
 export function verifyTangleItem(it: TangleItem, lex: Lexicon, minSwitch = 3): Verdict {
   const issues: string[] = [];
-  if (it.woven.length !== it.a.length + it.b.length) issues.push('length mismatch');
-  const rebuiltA = it.woven.split('').filter((_, i) => it.mask[i]).join('');
-  const rebuiltB = it.woven.split('').filter((_, i) => !it.mask[i]).join('');
-  if (rebuiltA !== it.a || rebuiltB !== it.b) issues.push('mask does not rebuild the words');
-  if (switches(it.mask) < minSwitch) issues.push('not tangled enough');
+  const words = tangleWords(it);
+  const owner = tangleOwners(it);
+  if (it.woven.length !== words.reduce((s, w) => s + w.length, 0)) issues.push('length mismatch');
+  if (owner.length !== it.woven.length) issues.push('owner length mismatch');
+  words.forEach((w, k) => {
+    const rebuilt = it.woven.split('').filter((_, i) => owner[i] === k).join('');
+    if (rebuilt !== w) issues.push(k < 2 ? 'mask does not rebuild the words' : 'owner does not rebuild the third word');
+  });
+  if (it.mask.some((m, i) => m !== (owner[i] === 0))) issues.push('mask disagrees with owner');
+  if (switches(owner) < minSwitch) issues.push('not tangled enough');
   if (FAKE_SUBSTRINGS.some((s) => it.woven.includes(s))) issues.push('weave shows a blocked substring');
-  if (it.woven.includes(it.a) || it.woven.includes(it.b)) issues.push('a word is visible intact');
-  if (!lex.fair(it.a) || !lex.fair(it.b)) issues.push('unfair answer word');
-  const sols = solveTangle(it.woven, it.a.length, it.b.length, lex);
+  if (words.some((w) => it.woven.includes(w))) issues.push('a word is visible intact');
+  if (words.some((w) => !lex.fair(w))) issues.push('unfair answer word');
+  const lengthsShown = it.showLengths !== false;
+  const sols: string[][] =
+    words.length === 2 && lengthsShown
+      ? solveTangle(it.woven, it.a.length, it.b.length, lex)
+      : solveTangleAny(it.woven, words.length as 2 | 3, lex, lengthsShown ? words.map((w) => w.length) : undefined);
   if (sols.length !== 1) issues.push(`${sols.length} solutions: ${sols.map((s) => s.join('+')).join(', ')}`);
-  else {
-    const [s, r] = sols[0];
-    if (!((s === it.a && r === it.b) || (s === it.b && r === it.a))) issues.push('solver found a different pair');
-  }
+  else if (sols[0].slice().sort().join('|') !== words.slice().sort().join('|')) issues.push('solver found a different pair');
   return verdict(issues);
 }
 

@@ -32,7 +32,7 @@ Scores are 1–5. **Fun** = moment-to-moment delight. **Depth** = skill ceiling 
 
 ## 2. The daily set
 
-Each day has five core events, one per skill, then a rotating Wildcard of the Day. Each event lasts 45–90 seconds.
+Each day has five core events, one per skill, then a rotating Wildcard of the Day. Each event lasts 45–90 seconds. (From 2027 a numbers event joins the card: see §7.)
 
 | # | Event | One-liner | Feel / input | Skills (weights) |
 |---|---|---|---|---|
@@ -90,3 +90,27 @@ Each day has five core events, one per skill, then a rotating Wildcard of the Da
 - **Leaderboards and accounts**: they need a backend, which the brief rules out. The share card does the social job without one.
 - **Push notifications**: these are the main tool of nagging. The app has to earn the morning visit instead.
 - **Two-word phrases in Bridge**: their spelling is ambiguous (ICE CREAM vs ICECREAM). Only closed compounds are used.
+
+## 7. The 2027 edition (from 2 January 2027)
+
+A regular player found Tangle too easy, Switcheroo repetitive and Bluff at risk of going stale, and asked for number challenges and a brighter look. The full review is in [docs/UX-REVIEW.md](docs/UX-REVIEW.md). In short:
+
+- **The card has seven events:** the five core events, then a **numbers event**, then the Wildcard. The numbers event rotates so it is never the same two days running.
+  - **Tally:** keep a running total in your head as steps flash past. Replays cost 40% of the round. Skills: Number sense .6, WM .4.
+  - **Ledger:** each letter is worth 1–9. Clue words give their totals; work out the last word's total. The generator proves the total is forced by the clues. Skills: Number sense .5, Pattern .5.
+  - **Sequel:** six numbers, one hidden rule, give the seventh. Every rule family that fits must agree on the answer. Skills: Pattern .6, Number sense .4.
+- **A sixth skill, Number sense.** Older saves are filled in on load.
+- **Tangle is harder:**
+  - messier weaves, and lengths shown only early in the week;
+  - the category is hidden on the last tangle from Wednesday;
+  - a triple knot of three words from Friday;
+  - answers are checked only on **Pull**, and a wrong pull costs.
+- **Switcheroo:** 16 meaning rules paired daily with spelling rules that split those words evenly.
+- **Bluff:** four formats rotating by day (Spot the fake, Lone word, True meaning, Verdict).
+- **The look:**
+  - bright cool paper with a vivid violet accent;
+  - a gradient icon tile for each event, with hues at least 27° apart;
+  - a day card whose gradient moves from teal to plum through the week;
+  - Bricolage Grotesque for display text.
+
+Days up to 1 January 2027 still build exactly as before, using frozen copies of the old generators (`src/engine/puzzles/v1/`), so every saved result still matches its puzzle.

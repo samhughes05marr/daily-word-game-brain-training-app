@@ -5,7 +5,8 @@
  */
 import { dayIndex } from './date';
 import { cyrb128 } from './rng';
-import { WILDCARDS, type EventId } from './types';
+import { EDITION2_START } from './edition';
+import { NUMBER_EVENTS, WILDCARDS, type EventId } from './types';
 
 export const SEED_VERSION = 'lexathlon-v1';
 
@@ -52,4 +53,34 @@ export function wildcardDay(id: EventId, k: number): number {
   const slot = WILDCARDS.indexOf(id);
   while (daysOf[slot].length <= k) extendTo(slots.length + 64);
   return daysOf[slot][k];
+}
+
+// ------------------------------------------------------------------ the numbers slot (edition 2)
+
+const numStart = dayIndex(EDITION2_START);
+const numSlots: number[] = []; // slot per (dayIndex - numStart)
+const numDaysOf: number[][] = NUMBER_EVENTS.map(() => []);
+
+function extendNumbers(n: number) {
+  while (numSlots.length <= n) {
+    const i = numSlots.length;
+    let cur: number;
+    if (i === 0) cur = cyrb128(`${SEED_VERSION}|num|0`)[0] % NUMBER_EVENTS.length;
+    else {
+      const step = 1 + (cyrb128(`${SEED_VERSION}|num|${i}`)[0] % (NUMBER_EVENTS.length - 1));
+      cur = (numSlots[i - 1] + step) % NUMBER_EVENTS.length;
+    }
+    numSlots.push(cur);
+    numDaysOf[cur].push(i);
+  }
+}
+
+/** The numbers event for a day (edition 2 only) and how many earlier days featured it. */
+export function numbersInfo(iso: string): { id: EventId; ordinal: number } | null {
+  const rel = dayIndex(iso) - numStart;
+  if (rel < 0) return null;
+  extendNumbers(rel);
+  const slot = numSlots[rel];
+  const ordinal = numDaysOf[slot].indexOf(rel);
+  return { id: NUMBER_EVENTS[slot], ordinal };
 }

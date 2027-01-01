@@ -74,7 +74,7 @@ export function ProgressScreen() {
           </h2>
           <FormBars
             values={recentDays.map((r) => r.total)}
-            max={6000}
+            max={Math.max(...recentDays.map((r) => r.events.length * 1000))}
             avg={recentDays.reduce((a, r) => a + r.total, 0) / recentDays.length}
             labels={recentDays.map((r) => new Date(`${r.date}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }))}
             caption={`Your last ${recentDays.length} completed day totals, oldest first: ${recentDays.map((r) => r.total).join(', ')}.`}
@@ -89,7 +89,7 @@ export function ProgressScreen() {
         {known === 0 ? (
           <div class="empty">
             <RadarChart skills={progress.skills} />
-            <p class="center muted">Play an event and your five skills start to appear here. Each event trains one or two of them.</p>
+            <p class="center muted">Play an event and your six skills start to appear here. Each event trains one or two of them.</p>
           </div>
         ) : (
           <>

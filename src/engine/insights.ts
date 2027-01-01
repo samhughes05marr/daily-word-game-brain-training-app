@@ -157,8 +157,13 @@ export const completedDays = (h: History, excludeDate?: string): DayRecord[] =>
     .map((d) => d.record!)
     .sort((a, b) => (a.completedAt < b.completedAt ? -1 : a.completedAt > b.completedAt ? 1 : 0));
 
+const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
+export const countWord = (n: number) => WORDS[n] ?? String(n);
+
 export function dayInsight(h: History, rec: DayRecord): DayInsight {
-  const prior = completedDays(h, rec.date);
+  const all = completedDays(h, rec.date);
+  // totals are only comparable between days with the same number of events (2027 added one)
+  const prior = all.filter((r) => r.events.length === rec.events.length);
   const n = prior.length;
   const spark = [...prior.slice(-13).map((r) => ({ date: r.date, total: r.total })), { date: rec.date, total: rec.total }];
   const wd = WEEKDAY_NAMES[weekday(rec.date)];
@@ -175,6 +180,13 @@ export function dayInsight(h: History, rec: DayRecord): DayInsight {
   }
 
   if (!n) {
+    if (all.length) {
+      const k = countWord(rec.events.length);
+      const lines = [`Days now include a numbers event, so totals run to ${fmt(rec.events.length * 1000)}. From here, ${k}-event days are compared with each other.`];
+      if (standout) lines.push(`Standout: ${EVENTS[standout.id].name}, ${signed(standout.delta)} on your average.`);
+      if (lagging) lines.push(`${EVENTS[lagging.id].name} came in ${fmt(-lagging.delta)} under your average.`);
+      return { tone: 'first', headline: `Your first ${k}-event day`, lines, stats: [], spark, standout, lagging };
+    }
     const lines = ['Every future day gets compared with this one, so you can watch yourself improve.'];
     return { tone: 'first', headline: 'Your first full day on record', lines, stats: [], spark, standout, lagging };
   }
@@ -229,8 +241,11 @@ export function dayInsight(h: History, rec: DayRecord): DayInsight {
 // ------------------------------------------------------------------ before you play
 /** One or two lines for the day card, drawn from history. Empty for new players. */
 export function cardInsights(h: History, date: string, events: EventId[]): string[] {
-  const prior = completedDays(h, date);
+  const prior = completedDays(h, date).filter((r) => r.events.length === events.length);
   const out: string[] = [];
+  // a numbers event you have never played gets a heads-up
+  const fresh = events.find((id) => EVENTS[id].family === 'numbers' && eventPlays(h, id).length === 0);
+  if (fresh && completedDays(h, date).length) out.push(`New today: ${EVENTS[fresh].name}, a numbers event. ${EVENTS[fresh].tagline}`);
   const wd = weekday(date);
   const lastSame = [...prior].reverse().find((r) => weekday(r.date) === wd && r.date < date);
   if (lastSame) {
